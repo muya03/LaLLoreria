@@ -37,11 +37,19 @@ const formSchema = z.object({
   location: z.string().optional(),
 });
 
+const INTENSITY_EMOJI = (val: number) => {
+  if (val <= 2) return "🥲";
+  if (val <= 4) return "😢";
+  if (val <= 6) return "😭";
+  if (val <= 8) return "🌧️";
+  return "🌊";
+};
+
 export function AddCryPage() {
   const [, setLocation] = useLocation();
   const createCry = useCreateCry();
   const { data: users } = useListUsers();
-  
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -52,53 +60,45 @@ export function AddCryPage() {
   });
 
   const intensity = form.watch("intensity");
-  
-  const getEmojiForIntensity = (val: number) => {
-    if (val <= 2) return "🥲";
-    if (val <= 4) return "😢";
-    if (val <= 6) return "😭";
-    if (val <= 8) return "🌧️";
-    return "🌊";
-  };
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     createCry.mutate(
       { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString() } },
       {
         onSuccess: (cry) => {
-          // Pass the values to calm page via session storage to generate the poem
           sessionStorage.setItem("lastCry", JSON.stringify({
             intensity: cry.intensity,
             cryType: cry.cryType,
-            trigger: cry.trigger
+            trigger: cry.trigger,
           }));
           setLocation("/calm");
-        }
+        },
       }
     );
   };
 
   return (
-    <div className="max-w-xl mx-auto pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-8">
-        <h1 className="text-3xl font-serif font-bold text-primary mb-2">Registrar lloro</h1>
-        <p className="text-muted-foreground">Tómate tu tiempo. Este es un espacio seguro.</p>
+    <div className="max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="mb-6">
+        <h1 className="text-2xl font-serif font-bold text-primary mb-1">Registrar lloro</h1>
+        <p className="text-sm text-muted-foreground">Tómate tu tiempo. Este es un espacio seguro.</p>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+
+          {/* Intensidad — tarjeta principal */}
           <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-            <CardContent className="p-6 space-y-6">
+            <CardContent className="p-5 space-y-4">
               <FormField
                 control={form.control}
                 name="intensity"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-lg">¿Qué tan intenso fue?</FormLabel>
-                    <div className="flex flex-col items-center gap-4 py-4">
-                      <div className="text-6xl transition-transform duration-300 ease-out transform scale-110">
-                        {getEmojiForIntensity(field.value)}
+                    <FormLabel className="text-base font-semibold">¿Qué tan intenso fue?</FormLabel>
+                    <div className="flex flex-col items-center gap-4 py-3">
+                      <div className="text-6xl transition-all duration-200 ease-out">
+                        {INTENSITY_EMOJI(field.value)}
                       </div>
                       <FormControl>
                         <Slider
@@ -111,9 +111,9 @@ export function AddCryPage() {
                         />
                       </FormControl>
                       <div className="flex justify-between w-full text-xs text-muted-foreground font-medium px-1">
-                        <span>1 (Una lagrimita)</span>
-                        <span className="font-bold text-lg text-primary">{field.value}</span>
-                        <span>10 (Mar de lágrimas)</span>
+                        <span>1 · Una lagrimita</span>
+                        <span className="font-black text-lg text-primary">{field.value}</span>
+                        <span>10 · Mar de lágrimas</span>
                       </div>
                     </div>
                     <FormMessage />
@@ -121,18 +121,19 @@ export function AddCryPage() {
                 )}
               />
 
+              {/* Necesito ayuda — aparece en intensidad 10 */}
               {intensity === 10 && (
                 <div className="bg-danger/10 border border-danger/20 rounded-2xl p-4 animate-in zoom-in-95 duration-300">
                   <div className="flex items-start gap-3">
                     <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-bold text-danger">Parece que ha sido duro</h4>
-                      <p className="text-sm text-danger/80 mb-3">No estás solo. Puedes contactar a alguien del grupo:</p>
+                      <h4 className="font-bold text-danger text-sm">Parece que ha sido duro</h4>
+                      <p className="text-xs text-danger/80 mb-3">No estás solo. Puedes contactar a alguien del grupo:</p>
                       <div className="flex flex-wrap gap-2">
                         {users?.map(u => (
-                          <div key={u.id} className="bg-white/50 dark:bg-black/20 px-3 py-1.5 rounded-full text-xs font-medium border border-danger/10">
+                          <span key={u.id} className="bg-white/50 dark:bg-black/20 px-3 py-1.5 rounded-full text-xs font-medium border border-danger/10">
                             {u.name}
-                          </div>
+                          </span>
                         ))}
                       </div>
                     </div>
@@ -142,37 +143,26 @@ export function AddCryPage() {
             </CardContent>
           </Card>
 
+          {/* Detalles */}
           <Card className="rounded-3xl border-border/50 shadow-sm">
-            <CardContent className="p-6 space-y-6">
-              <FormField
-                control={form.control}
-                name="occurredAt"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>¿Cuándo fue?</FormLabel>
-                    <FormControl>
-                      <Input type="datetime-local" {...field} className="rounded-xl" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <CardContent className="p-5 space-y-5">
 
+              {/* Tipo de lloro — chips */}
               <FormField
                 control={form.control}
                 name="cryType"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Tipo de lloro</FormLabel>
-                    <div className="flex flex-wrap gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2 pt-1">
                       {cryTypes.map(type => (
                         <button
                           key={type}
                           type="button"
-                          onClick={() => field.onChange(type)}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                            field.value === type 
-                              ? "bg-primary text-primary-foreground shadow-sm" 
+                          onClick={() => field.onChange(field.value === type ? undefined : type)}
+                          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                            field.value === type
+                              ? "bg-primary text-primary-foreground shadow-sm"
                               : "bg-muted text-muted-foreground hover:bg-muted/80"
                           }`}
                         >
@@ -192,34 +182,48 @@ export function AddCryPage() {
                   <FormItem>
                     <FormLabel>¿Por qué lloraste?</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej. Me sentí abrumado en el trabajo..." {...field} className="rounded-xl" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="trigger"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>¿Hubo un detonante específico?</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Una canción, un comentario..." {...field} className="rounded-xl" />
+                      <Input placeholder="Ej. Me sentí abrumado en el trabajo…" {...field} className="rounded-xl" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="trigger"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Detonante</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Una canción, un comentario…" {...field} className="rounded-xl" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="occurredAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>¿Cuándo fue?</FormLabel>
+                    <FormControl>
+                      <Input type="datetime-local" {...field} className="rounded-xl" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="durationMinutes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Duración (minutos)</FormLabel>
+                      <FormLabel>Duración (min)</FormLabel>
                       <FormControl>
                         <Input type="number" placeholder="15" {...field} className="rounded-xl" />
                       </FormControl>
@@ -227,7 +231,6 @@ export function AddCryPage() {
                     </FormItem>
                   )}
                 />
-                
                 <FormField
                   control={form.control}
                   name="location"
@@ -235,7 +238,7 @@ export function AddCryPage() {
                     <FormItem>
                       <FormLabel>Lugar</FormLabel>
                       <FormControl>
-                        <Input placeholder="Mi cuarto..." {...field} className="rounded-xl" />
+                        <Input placeholder="Mi cuarto…" {...field} className="rounded-xl" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -249,16 +252,13 @@ export function AddCryPage() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-xl border p-4 bg-card">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-base">¿Estabas solo/a?</FormLabel>
-                      <FormDescription>
+                      <FormLabel className="text-sm">¿Estabas solo/a?</FormLabel>
+                      <FormDescription className="text-xs">
                         A veces es bueno estar acompañado.
                       </FormDescription>
                     </div>
                     <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -269,12 +269,12 @@ export function AddCryPage() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notas adicionales (Privadas)</FormLabel>
+                    <FormLabel>Notas privadas</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Escribe lo que necesites sacar..." 
-                        className="resize-none h-24 rounded-xl" 
-                        {...field} 
+                      <Textarea
+                        placeholder="Escribe lo que necesites sacar…"
+                        className="resize-none h-20 rounded-xl"
+                        {...field}
                       />
                     </FormControl>
                     <FormMessage />
@@ -284,12 +284,13 @@ export function AddCryPage() {
             </CardContent>
           </Card>
 
-          <Button 
-            type="submit" 
-            className="w-full h-14 text-lg rounded-2xl shadow-lg bg-primary hover:bg-primary/90"
+          <Button
+            type="submit"
+            className="w-full h-14 text-base rounded-2xl shadow-lg bg-primary hover:bg-primary/90 font-semibold"
             disabled={createCry.isPending}
           >
-            {createCry.isPending ? "Guardando..." : "Guardar en el diario"} <Heart className="w-5 h-5 ml-2" />
+            {createCry.isPending ? "Guardando…" : "Guardar en el diario"}{" "}
+            <Heart className="w-4 h-4 ml-2" />
           </Button>
         </form>
       </Form>
