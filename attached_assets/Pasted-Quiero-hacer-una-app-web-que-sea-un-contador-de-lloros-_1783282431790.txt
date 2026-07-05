@@ -1,0 +1,17 @@
+Quiero hacer una app web, que sea un contador de lloros.
+
+Que tenga un diseño moderno, minimalista, colores pastel, diseño bonito.El diseño tiene que estar adaptado a móvil.
+
+Que la app acepte usuarios y los guarde con simplemente el nombre, una contraseña y un correo electrónico (solo es para nuestro círculo cercano de amigos, no necesita mucha seguirdad)
+
+Que guarde obligatoriamente el día y la hora del lloro y la intensidad (Intensidad: Un slider del 1 al 10, o una escala visual con emojis (desde "ojos llorosos" hasta "valle de lágrimas")
+
+Y que opcionalmente pueda guardar para cada lloro por que, el donde, si había alguien a la hora del lloro, Duración: ¿Fue un par de lágrimas de 2 minutos o una sesión de desahogo de media hora? Podrías incluso poner un cronómetro en vivo. Tipo de lloro: Etiquetas predefinidas como Tristeza, Estrés, Felicidad, Nostalgia, Frustración, Película/Arte o Cortando cebolla y Detonante: Un campo extra para saber qué lo provocó exactamente (una canción, un pensamiento, un examen). 
+
+Añade un Mapa de calor tipo GitHub: Un calendario con cuadraditos de colores donde los días con más lloros tengan un tono más oscuro. También un Gráficos de tendencias: Estadísticas que crucen datos. Por ejemplo: "Tus picos de lloro son los martes por la tarde" o "El 80% de las veces que lloras por estrés, estás solo en tu habitación". Y haz El "Cry Wrapped": Un resumen anual (estilo Spotify Wrapped) con datos curiosos: "Este año has llorado 45 veces, tu mes más sensible fue noviembre y tu lugar favorito para llorar fue la ducha".
+
+Rincón de calma: Una vez registrado el lloro, la pantalla podría cambiar a un tono más relajante y mostrar un mensaje de apoyo, una respiración guiada, o incluso generar un pequeño verso poético reconfortante (quizás con referencias a la noche, las estrellas o con un tono que recuerde a Lorca, para darle un toque más artístico).
+
+Botón de "Necesito ayuda": Si la intensidad es un 10, sugerir llamar a alguien del círculo de amigos que está en la app
+
+Que solo un usuario pueda añadir lloros pero que el resto de usuarios puedan ver los lloros de los demás, sus mapas de calor, sus grados de tendencias, su cry wrapped. También Haz un mapa de calor, un gráfico de tendencias y un cry wrapped general de todo el grupo. 

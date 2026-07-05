@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "LloroLog"
+version = "1.0.0"
+id = "artifacts/lloroapp"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24342
+
+[services.development]
+run = "pnpm --filter @workspace/lloroapp run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lloroapp", "run", "build" ]
+publicDir = "artifacts/lloroapp/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24342"
+BASE_PATH = "/"
