@@ -47,3 +47,11 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Variables de entorno — NUNCA subir al repo
+.env
+.env.local
+artifacts/lloroapp/.env.local
+
+# Backup del workspace de Replit (generado por setup-local.sh)
+pnpm-workspace.replit.yaml
