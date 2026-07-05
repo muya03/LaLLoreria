@@ -17,7 +17,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", icon: Home, label: "Inicio" },
   { href: "/stats", icon: BarChart2, label: "Stats" },
   { href: "/add", icon: PlusCircle, label: "Añadir", primary: true },
-  { href: "/map", icon: Map, label: "Mapa" },
+  { href: "/group", icon: Users, label: "Grupo" },
   { href: "/profile", icon: UserIcon, label: "Perfil" },
 ];
 
