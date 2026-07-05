@@ -50,18 +50,26 @@ export function AddCryPage() {
   const createCry = useCreateCry();
   const { data: users } = useListUsers();
 
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       intensity: 5,
       occurredAt: new Date().toISOString().slice(0, 16),
       wasAlone: true,
+      reason: "",
+      trigger: "",
+      location: "",
+      notes: "",
+      cryType: "",
     },
   });
 
   const intensity = form.watch("intensity");
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
+    setSubmitError(null);
     createCry.mutate(
       { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString() } },
       {
@@ -72,6 +80,16 @@ export function AddCryPage() {
             trigger: cry.trigger,
           }));
           setLocation("/calm");
+        },
+        onError: (err: unknown) => {
+          const msg = (err as { message?: string })?.message ?? String(err);
+          if (msg.includes("User not found") || msg.includes("sync")) {
+            setSubmitError("Primero debes iniciar sesión correctamente. Recarga la página e inténtalo de nuevo.");
+          } else if (msg.includes("401") || msg.includes("Unauthorized")) {
+            setSubmitError("Sesión expirada. Por favor, vuelve a iniciar sesión.");
+          } else {
+            setSubmitError(`No se pudo guardar el lloro: ${msg}`);
+          }
         },
       }
     );
@@ -225,7 +243,19 @@ export function AddCryPage() {
                     <FormItem>
                       <FormLabel>Duración (min)</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="15" {...field} className="rounded-xl" />
+                        <Input
+                          type="number"
+                          placeholder="15"
+                          min={0}
+                          {...field}
+                          value={field.value ?? ""}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value === "" ? undefined : Number(e.target.value)
+                            )
+                          }
+                          className="rounded-xl"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -283,6 +313,13 @@ export function AddCryPage() {
               />
             </CardContent>
           </Card>
+
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
 
           <Button
             type="submit"

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
+import { ClerkProvider, SignIn, SignUp, Show, useClerk, useUser } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { Switch, Route, Redirect, useLocation, Router as WouterRouter } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -124,6 +124,33 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   );
 }
 
+function SyncUser() {
+  const { user, isSignedIn } = useUser();
+  const hasSynced = useRef(false);
+
+  useEffect(() => {
+    if (!isSignedIn || !user || hasSynced.current) return;
+    hasSynced.current = true;
+
+    const displayName =
+      user.fullName ??
+      [user.firstName, user.lastName].filter(Boolean).join(" ");
+    const name = (displayName || user.emailAddresses[0]?.emailAddress) ?? "Usuario";
+    const email = user.emailAddresses[0]?.emailAddress ?? "";
+
+    fetch("/api/users/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email }),
+      credentials: "include",
+    }).catch(() => {
+      hasSynced.current = false;
+    });
+  }, [isSignedIn, user]);
+
+  return null;
+}
+
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const queryClient = useQueryClient();
@@ -171,6 +198,7 @@ function ClerkProviderWithRoutes() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
+        <SyncUser />
         <ClerkQueryClientCacheInvalidator />
         <Layout>
           <Switch>
