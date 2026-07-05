@@ -13,11 +13,15 @@
 5. [Base de datos](#base-de-datos)
 6. [API REST](#api-rest)
 7. [Configuración del entorno](#configuración-del-entorno)
-8. [Guía de despliegue local — Mac M1](#guía-de-despliegue-local--mac-m1)
-9. [Guía de despliegue local — Windows y Linux](#guía-de-despliegue-local--windows-y-linux)
-10. [Despliegue en producción — IONOS](#despliegue-en-producción--ionos)
-11. [Base de datos en IONOS](#base-de-datos-en-ionos)
-12. [Variables de entorno completas](#variables-de-entorno-completas)
+8. [Desarrollo local — setup automatizado (recomendado)](#desarrollo-local--setup-automatizado-recomendado)
+9. [Guía de despliegue local — Mac M1 (manual)](#guía-de-despliegue-local--mac-m1-manual)
+10. [Guía de despliegue local — Windows y Linux](#guía-de-despliegue-local--windows-y-linux)
+11. [Despliegue en producción — IONOS](#despliegue-en-producción--ionos)
+12. [Base de datos en IONOS](#base-de-datos-en-ionos)
+13. [Variables de entorno completas](#variables-de-entorno-completas)
+14. [Cómo extender la app](#cómo-extender-la-app)
+15. [Monitorización en producción](#monitorización-en-producción)
+16. [Solución de problemas](#solución-de-problemas)
 
 ---
 
@@ -290,7 +294,12 @@ Todos los endpoints están bajo el prefijo `/api`.
 
 ## Configuración del entorno
 
-Crea un archivo `.env` en la raíz del proyecto (y otro en `artifacts/api-server/.env` si lo necesitas localmente) con las siguientes variables:
+Crea un archivo `.env` en la raíz del proyecto. Hay una plantilla completa en `.env.example`:
+
+```bash
+cp .env.example .env
+# Edita .env con tus claves reales
+```
 
 ```env
 # Base de datos PostgreSQL
@@ -310,7 +319,79 @@ SESSION_SECRET=una_cadena_muy_larga_y_aleatoria_aqui
 
 ---
 
-## Guía de despliegue local — Mac M1
+## Desarrollo local — setup automatizado (recomendado)
+
+Esta es la forma más rápida de arrancar en cualquier sistema. Usa Docker para la base de datos (no hace falta instalar PostgreSQL manualmente) y gestiona automáticamente el problema de binarios en Mac M1.
+
+### Requisitos
+
+- **Node.js 24+** ([descargar](https://nodejs.org))
+- **pnpm 10+** (`npm install -g pnpm`)
+- **Docker Desktop** ([descargar](https://www.docker.com/products/docker-desktop/)) — para la base de datos
+
+### Pasos
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/tu-usuario/lloroLog.git
+cd lloroLog
+
+# 2. Setup inicial (solo una vez)
+pnpm run setup
+```
+
+El script `setup` hace automáticamente:
+- Detecta si estás en Mac M1 y usa el workspace config correcto para que `esbuild`, `rollup`, `tailwindcss` y `lightningcss` instalen sus binarios nativos para `darwin-arm64`
+- Crea `.env` desde `.env.example` y te pide que edites tus claves
+- Levanta PostgreSQL con Docker
+- Crea las tablas en la BD
+
+```bash
+# 3. Arrancar en desarrollo
+pnpm run dev
+```
+
+Esto lanza el API y el frontend juntos en la misma terminal con salida coloreada.
+
+| Servicio | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:8080/api/healthz |
+| Adminer (BD) | http://localhost:8888 |
+
+> El frontend usa `vite.config.local.ts` en lugar del config de Replit. La diferencia clave es que añade un proxy para `/api → localhost:8080`, lo que hace que las llamadas al backend funcionen exactamente igual que en Replit.
+
+### Scripts disponibles desde la raíz
+
+| Comando | Descripción |
+|---|---|
+| `pnpm run setup` | Setup inicial (instalar, levantar Docker, crear tablas) |
+| `pnpm run dev` | Arrancar frontend + API juntos |
+| `pnpm run dev:api` | Solo el backend Express |
+| `pnpm run dev:web` | Solo el frontend Vite |
+| `pnpm run db:push` | Aplicar cambios de schema a la BD |
+| `pnpm run codegen` | Regenerar hooks y Zod schemas desde OpenAPI |
+| `pnpm run typecheck` | Verificar tipos en todo el monorepo |
+
+### Base de datos con Docker
+
+```bash
+# Levantar la base de datos
+docker compose up -d db
+
+# Ver los logs de PostgreSQL
+docker compose logs -f db
+
+# Parar todos los contenedores
+docker compose down
+
+# Parar y borrar los datos (¡destructivo!)
+docker compose down -v
+```
+
+---
+
+## Guía de despliegue local — Mac M1 (manual)
 
 ### 1. Requisitos previos
 
@@ -431,7 +512,7 @@ pnpm --filter @workspace/lloroapp run dev
 
 Abre el navegador en `http://localhost:24342`.
 
-> **Nota sobre el proxy:** El frontend de Vite en desarrollo no redirige automáticamente las llamadas a `/api` al servidor de Express. Para que funcione el enrutamiento correcto necesitas configurar un proxy en `vite.config.ts` o usar un proxy inverso local (Nginx, Caddy). La configuración de Replit gestiona esto automáticamente con su proxy interno.
+> **Nota:** Si usas el script automatizado (`pnpm run dev`), el proxy ya está configurado en `vite.config.local.ts` — las llamadas a `/api` llegan a Express automáticamente. Si arrancas Vite manualmente con `vite.config.ts` (el config de Replit), necesitarás un proxy inverso local (Nginx, Caddy) porque ese config no incluye proxy.
 
 ### 8. Verificar que todo funciona
 
@@ -867,36 +948,278 @@ Cuando pasas de desarrollo a producción en Clerk:
 ## Comandos de referencia rápida
 
 ```bash
-# Desarrollo — instalar todo
-pnpm install
+# ── Setup y desarrollo local ─────────────────────────────────
 
-# Desarrollo — arrancar backend
-pnpm --filter @workspace/api-server run dev
+# Setup inicial (solo una vez, Mac M1 / Linux / Windows WSL)
+pnpm run setup
 
-# Desarrollo — arrancar frontend
-pnpm --filter @workspace/lloroapp run dev
+# Arrancar frontend + API juntos en local
+pnpm run dev
 
-# Migraciones — aplicar schema a la BD
+# Solo el backend Express
+pnpm run dev:api
+
+# Solo el frontend Vite
+pnpm run dev:web
+
+# ── Base de datos ─────────────────────────────────────────────
+
+# Aplicar cambios de schema a la BD (desarrollo)
+pnpm run db:push
+# o más explícitamente:
 pnpm --filter @workspace/db run push
 
-# Codegen — regenerar hooks y schemas desde OpenAPI
+# Levantar solo PostgreSQL con Docker
+docker compose up -d db
+
+# ── Código generado (OpenAPI) ─────────────────────────────────
+
+# Regenerar hooks React Query y schemas Zod desde openapi.yaml
+pnpm run codegen
+# o:
 pnpm --filter @workspace/api-spec run codegen
 
-# TypeCheck — verificar tipos en todo el proyecto
+# ── TypeScript ────────────────────────────────────────────────
+
+# Verificar tipos en todo el monorepo
 pnpm run typecheck
 
-# Build — compilar todo para producción
+# Solo las librerías compartidas (más rápido)
+pnpm run typecheck:libs
+
+# ── Build para producción ─────────────────────────────────────
+
+# Frontend (genera artifacts/lloroapp/dist/)
 pnpm --filter @workspace/lloroapp run build
+
+# Backend (genera artifacts/api-server/dist/index.mjs)
 pnpm --filter @workspace/api-server run build
 
-# Producción — ver logs en tiempo real
+# ── Producción (PM2) ──────────────────────────────────────────
+
+# Ver logs en tiempo real
 pm2 logs lloroLog-api
 
-# Producción — reiniciar servidor
+# Reiniciar el servidor
 pm2 restart lloroLog-api
 
-# Base de datos — backup manual
-pg_dump -U llorouser -h localhost lloroLog > backup.sql
+# Estado de los procesos
+pm2 status
+
+# Monitorización interactiva (CPU, memoria, logs)
+pm2 monit
+
+# ── Base de datos — operaciones de producción ─────────────────
+
+# Backup manual
+pg_dump -U llorouser -h localhost lloroLog > backup_$(date +%Y%m%d).sql
+
+# Restaurar backup
+psql -U llorouser -h localhost lloroLog < backup_FECHA.sql
+```
+
+---
+
+## Cómo extender la app
+
+### Añadir un nuevo campo a los lloros
+
+1. Editar el schema en `lib/db/src/schema/cries.ts`:
+   ```ts
+   export const cries = pgTable("cries", {
+     // ... campos existentes ...
+     newField: text("new_field"),  // ← añadir aquí
+   });
+   ```
+
+2. Aplicar el cambio a la BD:
+   ```bash
+   pnpm run db:push
+   ```
+
+3. Actualizar el contrato OpenAPI en `lib/api-spec/openapi.yaml` (añadir el campo al schema `Cry`).
+
+4. Regenerar código:
+   ```bash
+   pnpm run codegen
+   ```
+
+5. El backend ya puede leer/escribir el campo. Actualizar la ruta correspondiente en `artifacts/api-server/src/routes/cries.ts` si es necesario.
+
+### Añadir un nuevo endpoint al API
+
+1. Añadir el endpoint a `lib/api-spec/openapi.yaml` (definir path, parámetros, response schema).
+
+2. Regenerar código:
+   ```bash
+   pnpm run codegen
+   ```
+
+3. Crear o editar el router en `artifacts/api-server/src/routes/`.
+
+4. Registrar el router en `artifacts/api-server/src/routes/index.ts`.
+
+5. En el frontend, el hook generado ya estará disponible en `@workspace/api-client-react`.
+
+### Añadir una nueva página al frontend
+
+1. Crear el componente en `artifacts/lloroapp/src/pages/nueva-pagina.tsx`.
+
+2. Añadir la ruta en `artifacts/lloroapp/src/App.tsx`:
+   ```tsx
+   <Route path="/nueva-pagina" component={NuevaPagina} />
+   ```
+
+3. Si debe aparecer en la navegación, añadir el tab en `artifacts/lloroapp/src/components/layout.tsx`.
+
+---
+
+## Monitorización en producción
+
+### PM2 — estado del proceso
+
+```bash
+pm2 status           # Estado rápido de todos los procesos
+pm2 monit            # Dashboard interactivo (CPU, memoria, logs)
+pm2 logs lloroLog-api --lines 100   # Últimas 100 líneas de log
+pm2 logs lloroLog-api --err          # Solo errores
+```
+
+### Nginx — logs de acceso y errores
+
+```bash
+# Accesos en tiempo real
+tail -f /var/log/nginx/access.log
+
+# Errores
+tail -f /var/log/nginx/error.log
+
+# Tráfico de la última hora
+awk -v d="$(date +'%d/%b/%Y:%H')" '$0 ~ d' /var/log/nginx/access.log | wc -l
+```
+
+### PostgreSQL — estado y consultas lentas
+
+```bash
+# Conectar a la BD
+sudo -u postgres psql -d lloroLog
+
+# Conexiones activas
+SELECT count(*) FROM pg_stat_activity WHERE datname = 'lloroLog';
+
+# Tamaño de la BD
+SELECT pg_size_pretty(pg_database_size('lloroLog'));
+
+# Filas por tabla
+SELECT relname, n_live_tup FROM pg_stat_user_tables ORDER BY n_live_tup DESC;
+```
+
+### Alertas rápidas de disponibilidad
+
+Para comprobar que todo funciona desde el servidor:
+
+```bash
+# ¿Responde el API?
+curl -s http://localhost:8080/api/healthz
+
+# ¿Responde Nginx?
+curl -s -o /dev/null -w "%{http_code}" http://localhost/api/healthz
+
+# ¿Está PostgreSQL activo?
+pg_isready -U llorouser -d lloroLog
+```
+
+---
+
+## Solución de problemas
+
+### `pnpm install` falla en Mac M1 con errores de binarios
+
+**Síntoma:** Errores como `Cannot find module '@esbuild/darwin-arm64'` o `EBADPLATFORM`.
+
+**Causa:** `pnpm-workspace.yaml` tiene overrides que excluyen los binarios `darwin-arm64` (necesarios para Replit, que solo usa `linux-x64`).
+
+**Solución:** Usa el script automatizado que parchea el workspace temporalmente:
+```bash
+pnpm run setup
+```
+O manualmente:
+```bash
+cp pnpm-workspace.yaml pnpm-workspace.replit.yaml
+cp pnpm-workspace.local.yaml pnpm-workspace.yaml
+pnpm install --no-frozen-lockfile
+cp pnpm-workspace.replit.yaml pnpm-workspace.yaml
+```
+
+---
+
+### El frontend no se conecta al API en local
+
+**Síntoma:** Errores `404` o `Failed to fetch` al llamar a `/api/...` desde el navegador.
+
+**Causa:** Vite no tiene configurado el proxy para reenviar `/api` a Express.
+
+**Solución:** Asegúrate de que estás usando `vite.config.local.ts` (el que usa `pnpm run dev:web`) y no el `vite.config.ts` de Replit. El config local incluye el proxy automáticamente.
+
+---
+
+### Error de Clerk: `clerkMiddleware is not defined` o errores de JWKS
+
+**Síntoma:** El API responde con errores 401 o el frontend muestra errores de autenticación.
+
+**Causa:** Las claves `CLERK_PUBLISHABLE_KEY` o `CLERK_SECRET_KEY` están vacías o son incorrectas.
+
+**Solución:**
+1. Verifica que `.env` tiene los valores correctos.
+2. Asegúrate de usar claves de **desarrollo** (`pk_test_` / `sk_test_`) para local.
+3. El servidor Express debe cargarse **después** de que las variables de entorno estén disponibles (el script `start-api.sh` hace `source .env` automáticamente).
+
+---
+
+### La base de datos no arranca con Docker
+
+**Síntoma:** `docker compose up -d db` falla o el healthcheck nunca pasa.
+
+**Solución:**
+```bash
+# Ver los logs del contenedor
+docker compose logs db
+
+# Verificar que el puerto 5432 no está ocupado por otra instancia de Postgres
+lsof -i :5432
+
+# Si hay un Postgres local corriendo (Homebrew), pararlo primero
+brew services stop postgresql@16
+
+# Reiniciar Docker Desktop completamente si hay problemas de red
+```
+
+---
+
+### `pnpm run db:push` falla con "permission denied"
+
+**Síntoma:** Error al crear tablas: `ERROR: permission denied for schema public`.
+
+**Causa:** En PostgreSQL 15+, el usuario de la BD no tiene permisos sobre el schema `public` por defecto.
+
+**Solución:**
+```bash
+sudo -u postgres psql -d lloroLog -c "GRANT ALL ON SCHEMA public TO llorouser;"
+```
+
+---
+
+### PM2 no arranca el servidor tras reiniciar el VPS
+
+**Síntoma:** El servidor parece caído después de un reinicio.
+
+**Causa:** No se configuró PM2 para arranque automático.
+
+**Solución:**
+```bash
+pm2 save
+pm2 startup systemd
+# Ejecuta el comando que PM2 muestre (comienza con "sudo env PATH=...")
 ```
 
 ---
