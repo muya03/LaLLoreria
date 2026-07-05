@@ -9,6 +9,7 @@ import {
   User as UserIcon,
   LogOut,
   Leaf,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -16,7 +17,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", icon: Home, label: "Inicio" },
   { href: "/stats", icon: BarChart2, label: "Stats" },
   { href: "/add", icon: PlusCircle, label: "Añadir", primary: true },
-  { href: "/group", icon: Users, label: "Grupo" },
+  { href: "/map", icon: Map, label: "Mapa" },
   { href: "/profile", icon: UserIcon, label: "Perfil" },
 ];
 
@@ -91,6 +92,7 @@ function Sidebar() {
     { href: "/dashboard", icon: Home, label: "Inicio" },
     { href: "/add", icon: PlusCircle, label: "Nuevo lloro", primary: true },
     { href: "/stats", icon: BarChart2, label: "Mis stats" },
+    { href: "/map", icon: Map, label: "Mapa" },
     { href: "/group", icon: Users, label: "El grupo" },
     { href: "/calm", icon: Leaf, label: "Calm Corner" },
     { href: "/profile", icon: UserIcon, label: "Perfil" },

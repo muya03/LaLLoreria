@@ -16,6 +16,7 @@ import { WrappedPage } from "./pages/wrapped";
 import { GroupPage } from "./pages/group";
 import { UserProfilePage } from "./pages/user-profile";
 import { ProfilePage } from "./pages/profile";
+import { MapPage } from "./pages/map";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -212,6 +213,7 @@ function ClerkProviderWithRoutes() {
             <Route path="/wrapped" component={WrappedPage} />
             <Route path="/group" component={GroupPage} />
             <Route path="/users/:userId" component={UserProfilePage} />
+            <Route path="/map" component={() => <ProtectedRoute component={MapPage} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={ProfilePage} />} />
             <Route>
               <div className="text-center py-20">

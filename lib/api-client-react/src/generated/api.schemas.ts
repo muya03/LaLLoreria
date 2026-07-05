@@ -44,6 +44,16 @@ export interface Cry {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /**
+     * Latitude of the cry location
+     * @nullable
+     */
+  lat?: number | null;
+  /**
+     * Longitude of the cry location
+     * @nullable
+     */
+  lng?: number | null;
   createdAt: string;
 }
 
@@ -60,6 +70,10 @@ export interface CryInput {
   reason?: string | null;
   /** @nullable */
   location?: string | null;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   /** @nullable */
   wasAlone?: boolean | null;
   /** @nullable */
@@ -85,6 +99,10 @@ export interface CryPatch {
   reason?: string | null;
   /** @nullable */
   location?: string | null;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   /** @nullable */
   wasAlone?: boolean | null;
   /** @nullable */

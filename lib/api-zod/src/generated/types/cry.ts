@@ -33,5 +33,15 @@ export interface Cry {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /**
+     * Latitude of the cry location
+     * @nullable
+     */
+  lat?: number | null;
+  /**
+     * Longitude of the cry location
+     * @nullable
+     */
+  lng?: number | null;
   createdAt: Date;
 }

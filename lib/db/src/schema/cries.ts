@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, boolean, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -10,6 +10,8 @@ export const criesTable = pgTable("cries", {
   durationMinutes: integer("duration_minutes"),
   reason: text("reason"),
   location: text("location"),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
   wasAlone: boolean("was_alone"),
   cryType: text("cry_type"),
   trigger: text("trigger"),

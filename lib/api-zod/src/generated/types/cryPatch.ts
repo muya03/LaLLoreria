@@ -22,6 +22,10 @@ export interface CryPatch {
   /** @nullable */
   location?: string | null;
   /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
+  /** @nullable */
   wasAlone?: boolean | null;
   /** @nullable */
   cryType?: string | null;

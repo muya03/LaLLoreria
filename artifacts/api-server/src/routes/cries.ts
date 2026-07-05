@@ -65,7 +65,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
     const dbUser = await getDbUser(req.clerkUserId);
     if (!dbUser) { res.status(404).json({ error: "User not found. Please sync profile first." }); return; }
 
-    const { intensity, occurredAt, durationMinutes, reason, location, wasAlone, cryType, trigger, notes } = parsed.data;
+    const { intensity, occurredAt, durationMinutes, reason, location, lat, lng, wasAlone, cryType, trigger, notes } = parsed.data;
 
     const inserted = await db.insert(criesTable).values({
       userId: dbUser.id,
@@ -74,6 +74,8 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       durationMinutes: durationMinutes ?? null,
       reason: reason ?? null,
       location: location ?? null,
+      lat: lat ?? null,
+      lng: lng ?? null,
       wasAlone: wasAlone ?? null,
       cryType: cryType ?? null,
       trigger: trigger ?? null,
@@ -134,6 +136,8 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     if (d.durationMinutes !== undefined) updateData.durationMinutes = d.durationMinutes;
     if (d.reason !== undefined) updateData.reason = d.reason;
     if (d.location !== undefined) updateData.location = d.location;
+    if (d.lat !== undefined) updateData.lat = d.lat;
+    if (d.lng !== undefined) updateData.lng = d.lng;
     if (d.wasAlone !== undefined) updateData.wasAlone = d.wasAlone;
     if (d.cryType !== undefined) updateData.cryType = d.cryType;
     if (d.trigger !== undefined) updateData.trigger = d.trigger;

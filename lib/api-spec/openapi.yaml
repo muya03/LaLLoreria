@@ -355,6 +355,12 @@ components:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+          description: Latitude of the cry location
+        lng:
+          type: ["number", "null"]
+          description: Longitude of the cry location
         createdAt:
           type: string
           format: date-time
@@ -376,6 +382,10 @@ components:
           type: ["string", "null"]
         location:
           type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         wasAlone:
           type: ["boolean", "null"]
         cryType:
@@ -401,6 +411,10 @@ components:
           type: ["string", "null"]
         location:
           type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         wasAlone:
           type: ["boolean", "null"]
         cryType:

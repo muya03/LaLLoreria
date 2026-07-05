@@ -83,6 +83,8 @@ export const ListCriesResponseItem = zod.object({
   "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
   "createdAt": zod.coerce.date()
 })
 export const ListCriesResponse = zod.array(ListCriesResponseItem)
@@ -101,6 +103,8 @@ export const CreateCryBody = zod.object({
   "durationMinutes": zod.number().nullish(),
   "reason": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
   "wasAlone": zod.boolean().nullish(),
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
@@ -124,6 +128,8 @@ export const CreateCryResponse = zod.object({
   "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
   "createdAt": zod.coerce.date()
 })
 
@@ -152,6 +158,8 @@ export const GetCryResponse = zod.object({
   "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
   "createdAt": zod.coerce.date()
 })
 
@@ -173,6 +181,8 @@ export const UpdateCryBody = zod.object({
   "durationMinutes": zod.number().nullish(),
   "reason": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish(),
   "wasAlone": zod.boolean().nullish(),
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
@@ -196,6 +206,8 @@ export const UpdateCryResponse = zod.object({
   "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
   "createdAt": zod.coerce.date()
 })
 

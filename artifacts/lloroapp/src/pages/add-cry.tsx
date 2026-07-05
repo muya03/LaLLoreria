@@ -1,8 +1,11 @@
-import { useState } from "react";
+import "leaflet/dist/leaflet.css";
+import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import L from "leaflet";
 import { useCreateCry, useListUsers } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Heart } from "lucide-react";
+import { AlertCircle, Heart, MapPin, Navigation, X } from "lucide-react";
 
 const cryTypes = [
   "Tristeza", "Estrés", "Felicidad", "Nostalgia", "Frustración", "Película/Arte", "Cortando cebolla"
@@ -35,6 +38,8 @@ const formSchema = z.object({
   trigger: z.string().optional(),
   notes: z.string().optional(),
   location: z.string().optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
 });
 
 const INTENSITY_EMOJI = (val: number) => {
@@ -45,12 +50,101 @@ const INTENSITY_EMOJI = (val: number) => {
   return "🌊";
 };
 
+function pinIcon() {
+  return L.divIcon({
+    html: `<div style="
+      background:#7c3aed;width:28px;height:28px;border-radius:50%;
+      border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.35);
+      display:flex;align-items:center;justify-content:center;
+    ">📍</div>`,
+    className: "",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+}
+
+function MapClickHandler({ onPick }: { onPick: (lat: number, lng: number) => void }) {
+  useMapEvents({ click(e) { onPick(e.latlng.lat, e.latlng.lng); } });
+  return null;
+}
+
+function LocationPickerMap({
+  lat, lng, onPick, onClear,
+}: {
+  lat?: number;
+  lng?: number;
+  onPick: (lat: number, lng: number) => void;
+  onClear: () => void;
+}) {
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+
+  const handleGps = useCallback(() => {
+    if (!navigator.geolocation) { setGpsError("Tu navegador no soporta geolocalización"); return; }
+    setGpsLoading(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setGpsLoading(false); onPick(pos.coords.latitude, pos.coords.longitude); },
+      () => { setGpsLoading(false); setGpsError("No se pudo obtener tu ubicación"); },
+    );
+  }, [onPick]);
+
+  const center: [number, number] = lat != null && lng != null ? [lat, lng] : [40.4168, -3.7038];
+
+  return (
+    <div className="space-y-2">
+      <div className="rounded-xl overflow-hidden border border-border" style={{ height: 220 }}>
+        <MapContainer center={center} zoom={lat != null ? 13 : 6} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <MapClickHandler onPick={onPick} />
+          {lat != null && lng != null && (
+            <Marker position={[lat, lng]} icon={pinIcon()} />
+          )}
+        </MapContainer>
+      </div>
+      <div className="flex items-center justify-between">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleGps}
+            disabled={gpsLoading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted text-xs font-medium text-muted-foreground hover:bg-muted/70 transition-colors"
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            {gpsLoading ? "Obteniendo…" : "Usar mi ubicación"}
+          </button>
+          {lat != null && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-muted text-xs font-medium text-muted-foreground hover:bg-muted/70 transition-colors"
+            >
+              <X className="w-3 h-3" /> Quitar
+            </button>
+          )}
+        </div>
+        {lat != null && lng != null ? (
+          <span className="text-xs text-muted-foreground font-mono">
+            {lat.toFixed(4)}, {lng.toFixed(4)}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">Toca el mapa para marcar</span>
+        )}
+      </div>
+      {gpsError && <p className="text-xs text-red-500">{gpsError}</p>}
+    </div>
+  );
+}
+
 export function AddCryPage() {
   const [, setLocation] = useLocation();
   const createCry = useCreateCry();
   const { data: users } = useListUsers();
-
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -67,6 +161,18 @@ export function AddCryPage() {
   });
 
   const intensity = form.watch("intensity");
+  const lat = form.watch("lat");
+  const lng = form.watch("lng");
+
+  const handlePickLocation = useCallback((la: number, lo: number) => {
+    form.setValue("lat", la);
+    form.setValue("lng", lo);
+  }, [form]);
+
+  const handleClearLocation = useCallback(() => {
+    form.setValue("lat", undefined);
+    form.setValue("lng", undefined);
+  }, [form]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     setSubmitError(null);
@@ -274,6 +380,29 @@ export function AddCryPage() {
                     </FormItem>
                   )}
                 />
+              </div>
+
+              {/* Location map picker */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowMap(!showMap)}
+                  className="flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                >
+                  <MapPin className="w-4 h-4" />
+                  {lat != null ? "📍 Ubicación marcada en el mapa" : "Marcar en el mapa (opcional)"}
+                  <span className="text-xs text-muted-foreground ml-1">{showMap ? "▲" : "▼"}</span>
+                </button>
+                {showMap && (
+                  <div className="mt-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <LocationPickerMap
+                      lat={lat}
+                      lng={lng}
+                      onPick={handlePickLocation}
+                      onClear={handleClearLocation}
+                    />
+                  </div>
+                )}
               </div>
 
               <FormField
