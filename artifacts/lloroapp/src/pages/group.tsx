@@ -1,4 +1,5 @@
-import { useListUsers, useListCries } from "@workspace/api-client-react";
+import { useListUsers } from "@workspace/api-client-react";
+import { EmbeddedCryMap } from "@/components/embedded-cry-map";
 import { Link } from "wouter";
 import { Heatmap } from "@/components/heatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +50,8 @@ export function GroupPage() {
         </div>
       </div>
       
+      <EmbeddedCryMap mode="group" />
+
       <div className="pt-8 flex justify-center">
         <Link href="/wrapped">
           <div className="bg-gradient-to-r from-primary to-accent text-primary-foreground px-8 py-4 rounded-full font-bold shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 cursor-pointer">

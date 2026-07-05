@@ -1,4 +1,5 @@
 import { useGetTrends, useGetMe } from "@workspace/api-client-react";
+import { EmbeddedCryMap } from "@/components/embedded-cry-map";
 import { Heatmap } from "@/components/heatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,6 +84,8 @@ export function StatsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <EmbeddedCryMap mode="personal" userId={user?.id} />
     </div>
   );
 }
