@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign } from "lucide-react";
+import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { ImageCropModal } from "@/components/image-crop-modal";
 
 const HANDLE_RE = /^[a-z][a-z0-9_]{2,19}$/;
@@ -372,6 +373,18 @@ export function ProfilePage() {
                 {photoError && <p className="text-xs text-danger">{photoError}</p>}
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Theme picker */}
+        <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Palette className="w-4 h-4 text-primary" /> Apariencia
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pb-6">
+            <ThemeToggle />
           </CardContent>
         </Card>
 
