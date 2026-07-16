@@ -35,6 +35,8 @@ router.get("/", async (req, res): Promise<void> => {
       durationMinutes: criesTable.durationMinutes,
       reason: criesTable.reason,
       location: criesTable.location,
+      lat: criesTable.lat,
+      lng: criesTable.lng,
       wasAlone: criesTable.wasAlone,
       cryType: criesTable.cryType,
       trigger: criesTable.trigger,
