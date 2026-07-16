@@ -139,7 +139,7 @@ function Sidebar() {
 
   return (
     <aside className="hidden md:flex w-64 shrink-0 min-h-[100dvh] p-3 flex-col gap-2 relative z-10">
-      <div className="glass-strong rounded-3xl flex-1 flex flex-col gap-2 p-4">
+      <div className="glass-strong rounded-3xl flex-1 flex flex-col gap-2 p-3">
         {/* Brand */}
         <div className="flex items-center gap-2.5 px-2 pb-4 border-b border-white/20">
           <div className="w-8 h-8 rounded-xl bg-primary/20 flex items-center justify-center">
@@ -195,7 +195,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </Show>
 
-      <main className="relative z-10 flex-1 px-4 pt-4 pb-32 md:pb-8 md:px-8 md:pt-8 max-w-4xl mx-auto w-full min-h-[100dvh]">
+      <main className="relative z-10 flex-1 px-4 pt-4 pb-24 md:pb-8 md:px-8 md:pt-8 max-w-4xl mx-auto w-full min-h-[100dvh]">
         {children}
       </main>
     </div>

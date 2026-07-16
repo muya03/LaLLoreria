@@ -22,7 +22,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Heart, MapPin, Navigation, X, Users } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
@@ -184,8 +183,10 @@ export function AddCryPage() {
 
   return (
     <div className="max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-6">
-        <h1 className="text-2xl font-heading font-bold text-primary mb-1">Registrar lloro</h1>
+      <div className="mb-5">
+        <h1 className="text-2xl md:text-3xl font-heading font-black text-foreground leading-tight">
+          Registrar <span className="text-primary">lloro</span>
+        </h1>
         <p className="text-sm text-muted-foreground">Tómate tu tiempo. Este es un espacio seguro.</p>
       </div>
 
@@ -193,8 +194,8 @@ export function AddCryPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 
           {/* Intensidad */}
-          <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-            <CardContent className="p-5 space-y-4">
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-4">
               <FormField control={form.control} name="intensity" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-base font-semibold">¿Qué tan intenso fue?</FormLabel>
@@ -234,12 +235,12 @@ export function AddCryPage() {
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Detalles */}
-          <Card className="rounded-3xl border-border/50 shadow-sm">
-            <CardContent className="p-5 space-y-5">
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-5">
 
               {/* Tipo de lloro */}
               <FormField control={form.control} name="cryType" render={({ field }) => (
@@ -331,7 +332,7 @@ export function AddCryPage() {
               </div>
 
               <FormField control={form.control} name="wasAlone" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-xl border p-4 bg-card">
+                <FormItem className="flex flex-row items-center justify-between rounded-xl border border-border/50 p-4 bg-white/30 dark:bg-white/5">
                   <div className="space-y-0.5">
                     <FormLabel className="text-sm">¿Estabas solo/a?</FormLabel>
                     <FormDescription className="text-xs">A veces es bueno estar acompañado.</FormDescription>
@@ -351,12 +352,12 @@ export function AddCryPage() {
                   <FormMessage />
                 </FormItem>
               )} />
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Colaborador */}
-          <Card className="rounded-3xl border-border/50 shadow-sm">
-            <CardContent className="p-5 space-y-3">
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-3">
               <div>
                 <p className="text-sm font-semibold flex items-center gap-2 mb-1">
                   <Users className="w-4 h-4 text-primary" /> Lloro colaborativo
@@ -370,8 +371,8 @@ export function AddCryPage() {
                   onChange={(h, n) => { setCollaboratorHandle(h); setCollaboratorName(n); }}
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {submitError && (
             <div className="flex items-start gap-2 rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">

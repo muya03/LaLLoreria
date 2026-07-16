@@ -9,12 +9,10 @@ import {
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette } from "lucide-react";
+import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette, Smartphone } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PWAInstallGuide } from "@/components/pwa-install-guide";
-import { Smartphone } from "lucide-react";
 import { ImageCropModal } from "@/components/image-crop-modal";
 
 const HANDLE_RE = /^[a-z][a-z0-9_]{2,19}$/;
@@ -207,14 +205,16 @@ export function ProfilePage() {
         />
       )}
 
-      <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in duration-500">
+      <div className="space-y-5 max-w-2xl mx-auto animate-in fade-in duration-500">
         <div>
-          <h1 className="text-3xl font-heading font-bold text-primary">Tu Perfil</h1>
-          <p className="text-muted-foreground">Ajustes y cuenta.</p>
+          <h1 className="text-2xl md:text-3xl font-heading font-black text-foreground leading-tight">
+            Tu <span className="text-primary">Perfil</span>
+          </h1>
+          <p className="text-sm text-muted-foreground">Ajustes y cuenta.</p>
         </div>
 
-        <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-          <CardContent className="p-6 sm:p-8">
+        <div className="glass rounded-3xl overflow-hidden">
+          <div className="p-5 sm:p-7">
             <div className="flex flex-col sm:flex-row items-center gap-6">
 
               {/* Avatar */}
@@ -375,46 +375,45 @@ export function ProfilePage() {
                 {photoError && <p className="text-xs text-danger">{photoError}</p>}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* PWA install guide */}
-        <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-primary" /> ¿Cómo ponerme la app de La Llorería?
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pb-6">
+        <div className="glass rounded-3xl overflow-hidden">
+          <div className="px-5 pt-5 pb-2 flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-primary shrink-0" />
+            <h2 className="text-sm font-bold">¿Cómo ponerme la app de La Llorería?</h2>
+          </div>
+          <div className="px-5 pb-5">
             <PWAInstallGuide />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Theme picker */}
-        <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Palette className="w-4 h-4 text-primary" /> Apariencia
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pb-6">
+        <div className="glass rounded-3xl overflow-hidden">
+          <div className="px-5 pt-5 pb-2 flex items-center gap-2">
+            <Palette className="w-4 h-4 text-primary shrink-0" />
+            <h2 className="text-sm font-bold">Apariencia</h2>
+          </div>
+          <div className="px-5 pb-5">
             <ThemeToggle />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden border-danger/20">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-danger text-base">Cuenta</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        {/* Account / danger zone */}
+        <div className="glass rounded-3xl overflow-hidden border border-danger/20">
+          <div className="px-5 pt-5 pb-2">
+            <h2 className="text-sm font-bold text-danger">Cuenta</h2>
+          </div>
+          <div className="px-5 pb-5 space-y-4">
             <p className="text-sm text-muted-foreground">
               Para gestionar la privacidad, cambio de contraseña u otros detalles, por favor contacta al administrador del grupo.
             </p>
             <Button variant="outline" className="w-full text-danger border-danger/30 hover:bg-danger/10" onClick={() => signOut()}>
               <LogOut className="w-4 h-4 mr-2" /> Cerrar sesión
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </>
   );

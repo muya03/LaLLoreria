@@ -10,12 +10,12 @@ export function HomePage() {
     <div className="flex flex-col items-center justify-center min-h-[100dvh] text-center px-6 py-10 max-w-lg mx-auto">
 
       {/* Logo + headline */}
-      <div className="mb-10 space-y-6">
+      <div className="mb-8 space-y-5">
         {/* Floating logo orb */}
-        <div className="relative mx-auto w-24 h-24">
-          <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl animate-pulse" style={{ animationDuration: "4s" }} />
-          <div className="relative w-24 h-24 glass rounded-3xl flex items-center justify-center">
-            <img src="/logo.png" alt="La Llorería" className="w-14 h-14 object-contain drop-shadow-md" />
+        <div className="relative mx-auto w-20 h-20 overflow-visible">
+          <div className="absolute inset-[-8px] rounded-full bg-primary/15 blur-2xl animate-pulse pointer-events-none" style={{ animationDuration: "4s" }} />
+          <div className="relative w-20 h-20 glass rounded-2xl flex items-center justify-center">
+            <img src="/logo.png" alt="La Llorería" className="w-12 h-12 object-contain drop-shadow-md" />
           </div>
         </div>
 
@@ -32,7 +32,7 @@ export function HomePage() {
       </div>
 
       {/* CTAs */}
-      <div className="flex flex-col gap-3 w-full max-w-xs mb-10">
+      <div className="flex flex-col gap-3 w-full max-w-xs mb-8">
         <Link href="/sign-up" className="w-full">
           <Button
             size="lg"
@@ -45,8 +45,8 @@ export function HomePage() {
         <Link href="/sign-in" className="w-full">
           <Button
             size="lg"
-            variant="ghost"
-            className="w-full h-14 text-base rounded-2xl font-semibold glass hover:bg-white/20"
+            variant="outline"
+            className="w-full h-14 text-base rounded-2xl font-semibold border-border/60 bg-transparent hover:bg-white/20 hover:border-primary/40"
           >
             Ya tengo cuenta
           </Button>
