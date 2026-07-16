@@ -7,11 +7,19 @@ const router = Router();
 // GET /api/stats/heatmap
 router.get("/heatmap", async (req, res) => {
   try {
-    const { userId, year } = req.query;
-    const targetYear = year ? parseInt(year as string) : new Date().getFullYear();
+    const { userId, year, startDate: startParam, endDate: endParam } = req.query;
 
-    const startDate = new Date(`${targetYear}-01-01T00:00:00Z`);
-    const endDate = new Date(`${targetYear}-12-31T23:59:59Z`);
+    let startDate: Date;
+    let endDate: Date;
+
+    if (startParam && endParam) {
+      startDate = new Date(`${startParam}T00:00:00Z`);
+      endDate = new Date(`${endParam}T23:59:59Z`);
+    } else {
+      const targetYear = year ? parseInt(year as string) : new Date().getFullYear();
+      startDate = new Date(`${targetYear}-01-01T00:00:00Z`);
+      endDate = new Date(`${targetYear}-12-31T23:59:59Z`);
+    }
 
     let baseQuery = db
       .select({

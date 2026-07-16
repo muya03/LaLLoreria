@@ -205,6 +205,18 @@ paths:
           required: false
           schema:
             type: ["integer", "null"]
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+          description: "ISO date string (yyyy-MM-dd) — overrides year when combined with endDate"
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+          description: "ISO date string (yyyy-MM-dd)"
       responses:
         "200":
           description: Heatmap data

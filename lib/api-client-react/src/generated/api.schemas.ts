@@ -234,6 +234,16 @@ userId?: string | null;
  * @nullable
  */
 year?: number | null;
+/**
+ * ISO date string (yyyy-MM-dd) — overrides year when combined with endDate
+ * @nullable
+ */
+startDate?: string | null;
+/**
+ * ISO date string (yyyy-MM-dd)
+ * @nullable
+ */
+endDate?: string | null;
 };
 
 export type GetTrendsParams = {

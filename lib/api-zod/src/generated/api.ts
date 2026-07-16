@@ -227,7 +227,9 @@ export const DeleteCryResponse = zod.void()
  */
 export const GetHeatmapQueryParams = zod.object({
   "userId": zod.coerce.string().nullish().describe('Specific user; omit for group heatmap'),
-  "year": zod.coerce.number().nullish()
+  "year": zod.coerce.number().nullish(),
+  "startDate": zod.coerce.string().nullish().describe('ISO date string (yyyy-MM-dd) — overrides year when combined with endDate'),
+  "endDate": zod.coerce.string().nullish().describe('ISO date string (yyyy-MM-dd)')
 })
 
 export const GetHeatmapResponseItem = zod.object({

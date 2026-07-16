@@ -1,5 +1,5 @@
-import { useGetHeatmap, useGetMe } from "@workspace/api-client-react";
-import { format, subDays, startOfWeek, addDays, isSameDay } from "date-fns";
+import { useGetHeatmap } from "@workspace/api-client-react";
+import { format, subDays, startOfWeek, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 
 interface HeatmapProps {
@@ -7,29 +7,39 @@ interface HeatmapProps {
   year?: number;
 }
 
-export function Heatmap({ userId, year }: HeatmapProps) {
-  const { data: heatmapData, isLoading } = useGetHeatmap({ userId, year });
+export function Heatmap({ userId }: HeatmapProps) {
+  // Rolling 53-week window ending today
+  const today = new Date();
+  const windowStart = startOfWeek(subDays(today, 52 * 7), { weekStartsOn: 1 });
+  const startParam = format(windowStart, "yyyy-MM-dd");
+  const endParam = format(today, "yyyy-MM-dd");
+
+  const { data: heatmapData, isLoading } = useGetHeatmap({ userId, startDate: startParam, endDate: endParam });
 
   if (isLoading) {
-    return <div className="h-40 w-full bg-muted/20 animate-pulse rounded-2xl"></div>;
+    return <div className="h-40 w-full bg-muted/20 animate-pulse rounded-2xl" />;
   }
 
-  // Generate 52 weeks of days ending today
-  const today = new Date();
-  const startDate = startOfWeek(subDays(today, 364), { weekStartsOn: 1 }); // Start on Monday 52 weeks ago
-  
+  // Build list of days from windowStart to today (inclusive)
   const days: Date[] = [];
-  let currentDate = startDate;
-  
-  for (let i = 0; i < 364; i++) {
-    days.push(currentDate);
-    currentDate = addDays(currentDate, 1);
+  let cur = windowStart;
+  while (cur <= today) {
+    days.push(cur);
+    cur = addDays(cur, 1);
+  }
+
+  // Group into columns of 7 (weeks)
+  const weeks: (Date | null)[][] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const week: (Date | null)[] = days.slice(i, i + 7);
+    while (week.length < 7) week.push(null);
+    weeks.push(week);
   }
 
   const getDayData = (date: Date) => {
     if (!heatmapData) return null;
     const dateStr = format(date, "yyyy-MM-dd");
-    return heatmapData.find(d => d.date.startsWith(dateStr));
+    return heatmapData.find((d) => d.date.startsWith(dateStr));
   };
 
   const getColorClass = (count: number) => {
@@ -42,22 +52,18 @@ export function Heatmap({ userId, year }: HeatmapProps) {
 
   return (
     <div className="w-full overflow-x-auto pb-4">
-      <div className="min-w-[800px] flex gap-1">
-        {/* Render columns (weeks) */}
-        {Array.from({ length: 52 }).map((_, weekIndex) => (
+      <div className="flex gap-1" style={{ minWidth: weeks.length * 16 }}>
+        {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className="flex flex-col gap-1">
-            {Array.from({ length: 7 }).map((_, dayIndex) => {
-              const day = days[weekIndex * 7 + dayIndex];
-              if (!day) return <div key={dayIndex} className="w-3 h-3" />; // Spacer
-              
+            {week.map((day, dayIndex) => {
+              if (!day) return <div key={dayIndex} className="w-3 h-3" />;
               const data = getDayData(day);
-              const count = data?.count || 0;
-              
+              const count = data?.count ?? 0;
               return (
-                <div 
-                  key={dayIndex} 
+                <div
+                  key={dayIndex}
                   className={`w-3 h-3 rounded-sm ${getColorClass(count)} cursor-help transition-colors hover:ring-2 ring-primary/50`}
-                  title={`${format(day, "d MMM yyyy", { locale: es })}: ${count} lloros`}
+                  title={`${format(day, "d MMM yyyy", { locale: es })}: ${count} lloro${count !== 1 ? "s" : ""}`}
                 />
               );
             })}
