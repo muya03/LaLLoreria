@@ -31,4 +31,6 @@ export interface CryInput {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  relatedCryId?: number | null;
 }

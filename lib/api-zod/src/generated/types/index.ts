@@ -8,7 +8,10 @@
 
 export * from './cry';
 export * from './cryInput';
+export * from './cryLink';
 export * from './cryPatch';
+export * from './cryType';
+export * from './cryTypeInput';
 export * from './getHeatmapParams';
 export * from './getStatsOverviewParams';
 export * from './getTrendsParams';

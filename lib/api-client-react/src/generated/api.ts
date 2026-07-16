@@ -23,6 +23,8 @@ import type {
   Cry,
   CryInput,
   CryPatch,
+  CryType,
+  CryTypeInput,
   GetHeatmapParams,
   GetStatsOverviewParams,
   GetTrendsParams,
@@ -743,6 +745,223 @@ export const useDeleteCry = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteCryMutationOptions(options));
+    }
+
+export const getListCryTypesUrl = () => {
+
+
+
+
+  return `/api/cry-types`
+}
+
+/**
+ * @summary List current user's custom cry types
+ */
+export const listCryTypes = async ( options?: RequestInit): Promise<CryType[]> => {
+
+  return customFetch<CryType[]>(getListCryTypesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCryTypesQueryKey = () => {
+    return [
+    `/api/cry-types`
+    ] as const;
+    }
+
+
+export const getListCryTypesQueryOptions = <TData = Awaited<ReturnType<typeof listCryTypes>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCryTypes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCryTypesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCryTypes>>> = ({ signal }) => listCryTypes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCryTypes>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCryTypesQueryResult = NonNullable<Awaited<ReturnType<typeof listCryTypes>>>
+export type ListCryTypesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List current user's custom cry types
+ */
+
+export function useListCryTypes<TData = Awaited<ReturnType<typeof listCryTypes>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCryTypes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCryTypesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCryTypeUrl = () => {
+
+
+
+
+  return `/api/cry-types`
+}
+
+/**
+ * @summary Create a custom cry type
+ */
+export const createCryType = async (cryTypeInput: CryTypeInput, options?: RequestInit): Promise<CryType> => {
+
+  return customFetch<CryType>(getCreateCryTypeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cryTypeInput)
+  }
+);}
+
+
+
+
+export const getCreateCryTypeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCryType>>, TError,{data: BodyType<CryTypeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCryType>>, TError,{data: BodyType<CryTypeInput>}, TContext> => {
+
+const mutationKey = ['createCryType'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCryType>>, {data: BodyType<CryTypeInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCryType(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCryTypeMutationResult = NonNullable<Awaited<ReturnType<typeof createCryType>>>
+    export type CreateCryTypeMutationBody = BodyType<CryTypeInput>
+    export type CreateCryTypeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a custom cry type
+ */
+export const useCreateCryType = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCryType>>, TError,{data: BodyType<CryTypeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCryType>>,
+        TError,
+        {data: BodyType<CryTypeInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCryTypeMutationOptions(options));
+    }
+
+export const getDeleteCryTypeUrl = (id: number,) => {
+
+
+
+
+  return `/api/cry-types/${id}`
+}
+
+/**
+ * @summary Delete a custom cry type
+ */
+export const deleteCryType = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteCryTypeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteCryTypeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCryType>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCryType>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteCryType'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCryType>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCryType(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCryTypeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCryType>>>
+
+    export type DeleteCryTypeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a custom cry type
+ */
+export const useDeleteCryType = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCryType>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCryType>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteCryTypeMutationOptions(options));
     }
 
 export const getGetHeatmapUrl = (params?: GetHeatmapParams,) => {

@@ -41,6 +41,7 @@ router.get("/", async (req, res): Promise<void> => {
       cryType: criesTable.cryType,
       trigger: criesTable.trigger,
       notes: criesTable.notes,
+      relatedCryId: criesTable.relatedCryId,
       createdAt: criesTable.createdAt,
     };
 
@@ -68,6 +69,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
     if (!dbUser) { res.status(404).json({ error: "User not found. Please sync profile first." }); return; }
 
     const { intensity, occurredAt, durationMinutes, reason, location, lat, lng, wasAlone, cryType, trigger, notes } = parsed.data;
+    const relatedCryId = req.body.relatedCryId != null ? parseInt(String(req.body.relatedCryId)) || null : null;
 
     const inserted = await db.insert(criesTable).values({
       userId: dbUser.id,
@@ -82,6 +84,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       cryType: cryType ?? null,
       trigger: trigger ?? null,
       notes: notes ?? null,
+      relatedCryId,
     }).returning();
 
     res.status(201).json({ ...inserted[0], userName: dbUser.name });
@@ -104,12 +107,33 @@ router.get("/:id", async (req, res): Promise<void> => {
       location: criesTable.location, lat: criesTable.lat, lng: criesTable.lng,
       wasAlone: criesTable.wasAlone,
       cryType: criesTable.cryType, trigger: criesTable.trigger,
-      notes: criesTable.notes, createdAt: criesTable.createdAt,
+      notes: criesTable.notes, relatedCryId: criesTable.relatedCryId,
+      createdAt: criesTable.createdAt,
     }).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
       .where(eq(criesTable.id, id)).limit(1);
 
     if (rows.length === 0) { res.status(404).json({ error: "Cry not found" }); return; }
-    res.json(rows[0]);
+    const cry = rows[0];
+
+    // Fetch the cry this one links to
+    let relatedCry: { id: number; intensity: number; occurredAt: Date; cryType: string | null; reason: string | null } | null = null;
+    if (cry.relatedCryId) {
+      const related = await db.select({
+        id: criesTable.id, intensity: criesTable.intensity,
+        occurredAt: criesTable.occurredAt, cryType: criesTable.cryType,
+        reason: criesTable.reason,
+      }).from(criesTable).where(eq(criesTable.id, cry.relatedCryId)).limit(1);
+      relatedCry = related[0] ?? null;
+    }
+
+    // Fetch cries that link to this one
+    const linkedBy = await db.select({
+      id: criesTable.id, intensity: criesTable.intensity,
+      occurredAt: criesTable.occurredAt, cryType: criesTable.cryType,
+      reason: criesTable.reason,
+    }).from(criesTable).where(eq(criesTable.relatedCryId, id));
+
+    res.json({ ...cry, relatedCry, linkedBy });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -145,6 +169,12 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     if (d.cryType !== undefined) updateData.cryType = d.cryType;
     if (d.trigger !== undefined) updateData.trigger = d.trigger;
     if (d.notes !== undefined) updateData.notes = d.notes;
+    // relatedCryId: explicit null means "unlink"; absent means "don't touch"
+    if ("relatedCryId" in req.body) {
+      updateData.relatedCryId = req.body.relatedCryId != null
+        ? parseInt(String(req.body.relatedCryId)) || null
+        : null;
+    }
 
     const updated = await db.update(criesTable).set(updateData).where(eq(criesTable.id, id)).returning();
     res.json({ ...updated[0], userName: dbUser.name });

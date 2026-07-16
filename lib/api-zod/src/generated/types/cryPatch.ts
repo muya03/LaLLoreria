@@ -33,4 +33,6 @@ export interface CryPatch {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  relatedCryId?: number | null;
 }

@@ -88,6 +88,21 @@ export const ListCriesResponseItem = zod.object({
   "notes": zod.string().nullish(),
   "lat": zod.number().nullish().describe('Latitude of the cry location'),
   "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
   "createdAt": zod.coerce.date()
 })
 export const ListCriesResponse = zod.array(ListCriesResponseItem)
@@ -111,7 +126,8 @@ export const CreateCryBody = zod.object({
   "wasAlone": zod.boolean().nullish(),
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
-  "notes": zod.string().nullish()
+  "notes": zod.string().nullish(),
+  "relatedCryId": zod.number().nullish()
 })
 
 export const createCryResponseIntensityMax = 10;
@@ -133,6 +149,21 @@ export const CreateCryResponse = zod.object({
   "notes": zod.string().nullish(),
   "lat": zod.number().nullish().describe('Latitude of the cry location'),
   "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
   "createdAt": zod.coerce.date()
 })
 
@@ -163,6 +194,21 @@ export const GetCryResponse = zod.object({
   "notes": zod.string().nullish(),
   "lat": zod.number().nullish().describe('Latitude of the cry location'),
   "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
   "createdAt": zod.coerce.date()
 })
 
@@ -189,7 +235,8 @@ export const UpdateCryBody = zod.object({
   "wasAlone": zod.boolean().nullish(),
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
-  "notes": zod.string().nullish()
+  "notes": zod.string().nullish(),
+  "relatedCryId": zod.number().nullish()
 })
 
 export const updateCryResponseIntensityMax = 10;
@@ -211,6 +258,21 @@ export const UpdateCryResponse = zod.object({
   "notes": zod.string().nullish(),
   "lat": zod.number().nullish().describe('Latitude of the cry location'),
   "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
   "createdAt": zod.coerce.date()
 })
 
@@ -223,6 +285,43 @@ export const DeleteCryParams = zod.object({
 })
 
 export const DeleteCryResponse = zod.void()
+
+
+/**
+ * @summary List current user's custom cry types
+ */
+export const ListCryTypesResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "name": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListCryTypesResponse = zod.array(ListCryTypesResponseItem)
+
+
+/**
+ * @summary Create a custom cry type
+ */
+export const CreateCryTypeBody = zod.object({
+  "name": zod.string()
+})
+
+export const CreateCryTypeResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "name": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a custom cry type
+ */
+export const DeleteCryTypeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteCryTypeResponse = zod.void()
 
 
 /**

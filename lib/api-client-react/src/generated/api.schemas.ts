@@ -18,6 +18,16 @@ export interface User {
   createdAt: string;
 }
 
+export interface CryLink {
+  id: number;
+  intensity: number;
+  occurredAt: string;
+  /** @nullable */
+  cryType?: string | null;
+  /** @nullable */
+  reason?: string | null;
+}
+
 export interface Cry {
   id: number;
   userId: number;
@@ -55,6 +65,13 @@ export interface Cry {
      * @nullable
      */
   lng?: number | null;
+  /**
+     * ID of another cry this one is linked to
+     * @nullable
+     */
+  relatedCryId?: number | null;
+  relatedCry?: CryLink | null;
+  linkedBy?: CryLink[];
   createdAt: string;
 }
 
@@ -83,6 +100,8 @@ export interface CryInput {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  relatedCryId?: number | null;
 }
 
 export interface CryPatch {
@@ -112,6 +131,19 @@ export interface CryPatch {
   trigger?: string | null;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  relatedCryId?: number | null;
+}
+
+export interface CryTypeInput {
+  name: string;
+}
+
+export interface CryType {
+  id: number;
+  userId: number;
+  name: string;
+  createdAt: string;
 }
 
 export interface HeatmapDay {

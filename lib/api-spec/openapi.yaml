@@ -188,6 +188,53 @@ paths:
         "204":
           description: Deleted
 
+  /cry-types:
+    get:
+      operationId: listCryTypes
+      tags: [cryTypes]
+      summary: List current user's custom cry types
+      responses:
+        "200":
+          description: List of custom cry types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CryType"
+    post:
+      operationId: createCryType
+      tags: [cryTypes]
+      summary: Create a custom cry type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CryTypeInput"
+      responses:
+        "201":
+          description: Created cry type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryType"
+
+  /cry-types/{id}:
+    delete:
+      operationId: deleteCryType
+      tags: [cryTypes]
+      summary: Delete a custom cry type
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   /stats/heatmap:
     get:
       operationId: getHeatmap
@@ -376,6 +423,17 @@ components:
         lng:
           type: ["number", "null"]
           description: Longitude of the cry location
+        relatedCryId:
+          type: ["integer", "null"]
+          description: ID of another cry this one is linked to
+        relatedCry:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/CryLink"
+        linkedBy:
+          type: array
+          items:
+            $ref: "#/components/schemas/CryLink"
         createdAt:
           type: string
           format: date-time
@@ -409,6 +467,8 @@ components:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]
+        relatedCryId:
+          type: ["integer", "null"]
 
     CryPatch:
       type: object
@@ -438,6 +498,45 @@ components:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]
+        relatedCryId:
+          type: ["integer", "null"]
+
+    CryLink:
+      type: object
+      required: [id, intensity, occurredAt]
+      properties:
+        id:
+          type: integer
+        intensity:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        cryType:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+
+    CryTypeInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    CryType:
+      type: object
+      required: [id, userId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
 
     HeatmapDay:
       type: object

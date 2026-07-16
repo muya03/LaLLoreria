@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import { useState, useCallback, useEffect } from "react";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -19,11 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ArrowLeft, Edit2, Heart, MapPin, Navigation, X } from "lucide-react";
-
-const cryTypes = [
-  "Tristeza", "Estrés", "Felicidad", "Nostalgia", "Frustración", "Película/Arte", "Cortando cebolla",
-];
+import { AlertCircle, ArrowLeft, Edit2, Heart, Link2, MapPin, Navigation, X } from "lucide-react";
+import { CryTypePicker } from "@/components/cry-type-picker";
+import { CryLinkPicker } from "@/components/cry-link-picker";
 
 const INTENSITY_EMOJI = (val: number) => {
   if (val <= 2) return "🥲";
@@ -45,6 +43,7 @@ const formSchema = z.object({
   location: z.string().optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
+  relatedCryId: z.number().nullable().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -140,7 +139,7 @@ export function CryDetailPage() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { intensity: 5, wasAlone: true, occurredAt: new Date().toISOString().slice(0, 16) },
+    defaultValues: { intensity: 5, wasAlone: true, occurredAt: new Date().toISOString().slice(0, 16), relatedCryId: null },
   });
 
   useEffect(() => {
@@ -157,6 +156,7 @@ export function CryDetailPage() {
         location: cry.location ?? "",
         lat: (cry as any).lat ?? undefined,
         lng: (cry as any).lng ?? undefined,
+        relatedCryId: (cry as any).relatedCryId ?? null,
       });
     }
   }, [cry, form]);
@@ -164,6 +164,7 @@ export function CryDetailPage() {
   const intensity = form.watch("intensity");
   const lat = form.watch("lat");
   const lng = form.watch("lng");
+  const relatedCryId = form.watch("relatedCryId");
 
   const handlePickLocation = useCallback((la: number, lo: number) => {
     form.setValue("lat", la); form.setValue("lng", lo);
@@ -172,10 +173,31 @@ export function CryDetailPage() {
     form.setValue("lat", undefined); form.setValue("lng", undefined);
   }, [form]);
 
+  function cancelEdit() {
+    setIsEditing(false);
+    setSubmitError(null);
+    if (cry) {
+      form.reset({
+        intensity: cry.intensity,
+        occurredAt: new Date(cry.occurredAt).toISOString().slice(0, 16),
+        reason: cry.reason ?? "",
+        cryType: cry.cryType ?? "",
+        wasAlone: cry.wasAlone ?? true,
+        durationMinutes: cry.durationMinutes ?? undefined,
+        trigger: cry.trigger ?? "",
+        notes: cry.notes ?? "",
+        location: cry.location ?? "",
+        lat: (cry as any).lat ?? undefined,
+        lng: (cry as any).lng ?? undefined,
+        relatedCryId: (cry as any).relatedCryId ?? null,
+      });
+    }
+  }
+
   const onSubmit = (values: FormValues) => {
     setSubmitError(null);
     updateCry.mutate(
-      { id, data: { ...values, occurredAt: new Date(values.occurredAt).toISOString() } },
+      { id, data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId } as any },
       {
         onSuccess: () => { setIsEditing(false); setSaveSuccess(true); setTimeout(() => setSaveSuccess(false), 3000); },
         onError: (err: unknown) => {
@@ -207,6 +229,9 @@ export function CryDetailPage() {
     );
   }
 
+  const relatedCry = (cry as any).relatedCry as { id: number; intensity: number; occurredAt: string; cryType?: string | null; reason?: string | null } | null | undefined;
+  const linkedBy = ((cry as any).linkedBy as Array<{ id: number; intensity: number; occurredAt: string; cryType?: string | null; reason?: string | null }>) ?? [];
+
   return (
     <div className="max-w-xl mx-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header */}
@@ -220,7 +245,7 @@ export function CryDetailPage() {
           </Button>
         )}
         {isEditing && (
-          <Button size="sm" variant="ghost" onClick={() => { setIsEditing(false); setSubmitError(null); form.reset(); if (cry) { form.reset({ intensity: cry.intensity, occurredAt: new Date(cry.occurredAt).toISOString().slice(0, 16), reason: cry.reason ?? "", cryType: cry.cryType ?? "", wasAlone: cry.wasAlone ?? true, durationMinutes: cry.durationMinutes ?? undefined, trigger: cry.trigger ?? "", notes: cry.notes ?? "", location: cry.location ?? "", lat: (cry as any).lat ?? undefined, lng: (cry as any).lng ?? undefined }); } }} className="rounded-xl text-muted-foreground gap-1.5">
+          <Button size="sm" variant="ghost" onClick={cancelEdit} className="rounded-xl text-muted-foreground gap-1.5">
             <X className="w-3.5 h-3.5" /> Cancelar
           </Button>
         )}
@@ -257,7 +282,7 @@ export function CryDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Details grid */}
+          {/* Details */}
           <Card className="rounded-3xl border-border/50 shadow-sm">
             <CardContent className="p-5 space-y-4">
               {cry.reason && (
@@ -306,6 +331,60 @@ export function CryDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* Linked cry (outbound) */}
+          {relatedCry && (
+            <Card className="rounded-3xl border-border/50 shadow-sm">
+              <CardContent className="p-5">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5" /> Vinculado a
+                </p>
+                <Link href={`/cry/${relatedCry.id}`}>
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20 hover:border-primary/40 transition-colors cursor-pointer">
+                    <span className="text-2xl">{INTENSITY_EMOJI(relatedCry.intensity)}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate">
+                        {relatedCry.reason || `Intensidad ${relatedCry.intensity}/10`}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {format(new Date(relatedCry.occurredAt), "d 'de' MMMM yyyy", { locale: es })}
+                        {relatedCry.cryType && ` · ${relatedCry.cryType}`}
+                      </div>
+                    </div>
+                    <ArrowLeft className="w-4 h-4 text-primary/50 rotate-180 shrink-0" />
+                  </div>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Cries that link to this one (inbound) */}
+          {linkedBy.length > 0 && (
+            <Card className="rounded-3xl border-border/50 shadow-sm">
+              <CardContent className="p-5 space-y-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5" /> Lloros vinculados a este
+                </p>
+                {linkedBy.map((linked) => (
+                  <Link key={linked.id} href={`/cry/${linked.id}`}>
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-secondary/30 border border-border hover:border-primary/30 transition-colors cursor-pointer">
+                      <span className="text-xl">{INTENSITY_EMOJI(linked.intensity)}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm truncate">
+                          {linked.reason || `Intensidad ${linked.intensity}/10`}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {format(new Date(linked.occurredAt), "d 'de' MMMM yyyy", { locale: es })}
+                          {linked.cryType && ` · ${linked.cryType}`}
+                        </div>
+                      </div>
+                      <ArrowLeft className="w-4 h-4 text-muted-foreground rotate-180 shrink-0" />
+                    </div>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
 
@@ -361,14 +440,10 @@ export function CryDetailPage() {
                 <FormField control={form.control} name="cryType" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Tipo de lloro</FormLabel>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {cryTypes.map(type => (
-                        <button key={type} type="button" onClick={() => field.onChange(field.value === type ? undefined : type)}
-                          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${field.value === type ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>
-                          {type}
-                        </button>
-                      ))}
-                    </div>
+                    <CryTypePicker
+                      value={field.value || undefined}
+                      onChange={(type) => field.onChange(type ?? "")}
+                    />
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -388,6 +463,16 @@ export function CryDetailPage() {
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                {/* Vincular a otro lloro */}
+                {me && (
+                  <CryLinkPicker
+                    value={relatedCryId}
+                    onChange={(linkId) => form.setValue("relatedCryId", linkId)}
+                    userId={me.id}
+                    excludeId={id}
+                  />
+                )}
 
                 <FormField control={form.control} name="occurredAt" render={({ field }) => (
                   <FormItem>

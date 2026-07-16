@@ -5,6 +5,7 @@
  * LloroLog API - Cry tracking app
  * OpenAPI spec version: 0.1.0
  */
+import type { CryLink } from './cryLink';
 
 export interface Cry {
   id: number;
@@ -43,5 +44,12 @@ export interface Cry {
      * @nullable
      */
   lng?: number | null;
+  /**
+     * ID of another cry this one is linked to
+     * @nullable
+     */
+  relatedCryId?: number | null;
+  relatedCry?: CryLink | null;
+  linkedBy?: CryLink[];
   createdAt: Date;
 }

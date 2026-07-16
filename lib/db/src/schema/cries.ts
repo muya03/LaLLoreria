@@ -16,6 +16,7 @@ export const criesTable = pgTable("cries", {
   cryType: text("cry_type"),
   trigger: text("trigger"),
   notes: text("notes"),
+  relatedCryId: integer("related_cry_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
