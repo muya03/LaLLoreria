@@ -23,6 +23,8 @@ export const criesTable = pgTable("cries", {
   collaboratorLat: doublePrecision("collaborator_lat"),
   collaboratorLng: doublePrecision("collaborator_lng"),
   collaboratorRespondedAt: timestamp("collaborator_responded_at", { withTimezone: true }),
+  photoPath: text("photo_path"),
+  collaboratorPhotoPath: text("collaborator_photo_path"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

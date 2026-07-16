@@ -150,7 +150,9 @@ export const ListCriesResponseItem = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 export const ListCriesResponse = zod.array(ListCriesResponseItem)
 
@@ -175,7 +177,8 @@ export const CreateCryBody = zod.object({
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "relatedCryId": zod.number().nullish(),
-  "collaboratorHandle": zod.string().nullish()
+  "collaboratorHandle": zod.string().nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo')
 })
 
 export const createCryResponseIntensityMax = 10;
@@ -224,7 +227,9 @@ export const CreateCryResponse = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 
 
@@ -277,7 +282,9 @@ export const ListSharedWithMeResponseItem = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 export const ListSharedWithMeResponse = zod.array(ListSharedWithMeResponseItem)
 
@@ -335,7 +342,9 @@ export const GetCryResponse = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 
 
@@ -362,7 +371,8 @@ export const UpdateCryBody = zod.object({
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
-  "relatedCryId": zod.number().nullish()
+  "relatedCryId": zod.number().nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo')
 })
 
 export const updateCryResponseIntensityMax = 10;
@@ -411,7 +421,9 @@ export const UpdateCryResponse = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 
 
@@ -436,7 +448,8 @@ export const RespondAsCollaboratorBody = zod.object({
   "note": zod.string().nullish(),
   "sameLocation": zod.boolean().nullish(),
   "lat": zod.number().nullish(),
-  "lng": zod.number().nullish()
+  "lng": zod.number().nullish(),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 
 export const respondAsCollaboratorResponseIntensityMax = 10;
@@ -485,7 +498,9 @@ export const RespondAsCollaboratorResponse = zod.object({
   "name": zod.string().optional(),
   "handle": zod.string().nullish(),
   "imageUrl": zod.string().nullish()
-}).nullish()
+}).nullish(),
+  "photoPath": zod.string().nullish().describe('Object storage path for owner\'s photo'),
+  "collaboratorPhotoPath": zod.string().nullish().describe('Object storage path for collaborator\'s photo')
 })
 
 

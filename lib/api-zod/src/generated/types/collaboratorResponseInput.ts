@@ -15,4 +15,9 @@ export interface CollaboratorResponseInput {
   lat?: number | null;
   /** @nullable */
   lng?: number | null;
+  /**
+     * Object storage path for collaborator's photo
+     * @nullable
+     */
+  collaboratorPhotoPath?: string | null;
 }

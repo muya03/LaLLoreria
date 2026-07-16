@@ -66,4 +66,14 @@ export interface Cry {
   /** @nullable */
   collaboratorRespondedAt?: Date | null;
   collaboratorUser?: CryCollaboratorUser;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
+  /**
+     * Object storage path for collaborator's photo
+     * @nullable
+     */
+  collaboratorPhotoPath?: string | null;
 }

@@ -35,4 +35,9 @@ export interface CryPatch {
   notes?: string | null;
   /** @nullable */
   relatedCryId?: number | null;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
 }

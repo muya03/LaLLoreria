@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { AlertCircle, Heart, MapPin, Navigation, X, Users } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
+import { PhotoPicker } from "@/components/photo-picker";
 
 const formSchema = z.object({
   intensity: z.number().min(1).max(10),
@@ -123,6 +124,7 @@ export function AddCryPage() {
   const [showMap, setShowMap] = useState(false);
   const [collaboratorHandle, setCollaboratorHandle] = useState<string | null>(null);
   const [collaboratorName, setCollaboratorName] = useState<string | null>(null);
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -157,7 +159,7 @@ export function AddCryPage() {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     setSubmitError(null);
     createCry.mutate(
-      { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId ?? undefined, collaboratorHandle: collaboratorHandle ?? undefined } as any },
+      { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId ?? undefined, collaboratorHandle: collaboratorHandle ?? undefined, photoPath: photoPath ?? undefined } as any },
       {
         onSuccess: (cry) => {
           sessionStorage.setItem("lastCry", JSON.stringify({
@@ -352,6 +354,14 @@ export function AddCryPage() {
                   <FormMessage />
                 </FormItem>
               )} />
+            </div>
+          </div>
+
+          {/* Foto */}
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-3">
+              <p className="text-sm font-semibold">📷 Foto del momento <span className="text-muted-foreground font-normal">(opcional)</span></p>
+              <PhotoPicker value={photoPath} onChange={setPhotoPath} />
             </div>
           </div>
 

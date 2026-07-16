@@ -108,6 +108,16 @@ export interface Cry {
   /** @nullable */
   collaboratorRespondedAt?: string | null;
   collaboratorUser?: CryCollaboratorUser;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
+  /**
+     * Object storage path for collaborator's photo
+     * @nullable
+     */
+  collaboratorPhotoPath?: string | null;
 }
 
 export interface CollaboratorResponseInput {
@@ -119,6 +129,11 @@ export interface CollaboratorResponseInput {
   lat?: number | null;
   /** @nullable */
   lng?: number | null;
+  /**
+     * Object storage path for collaborator's photo
+     * @nullable
+     */
+  collaboratorPhotoPath?: string | null;
 }
 
 export interface CryInput {
@@ -150,6 +165,11 @@ export interface CryInput {
   relatedCryId?: number | null;
   /** @nullable */
   collaboratorHandle?: string | null;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
 }
 
 export interface CryPatch {
@@ -181,6 +201,11 @@ export interface CryPatch {
   notes?: string | null;
   /** @nullable */
   relatedCryId?: number | null;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
 }
 
 export interface CryTypeInput {

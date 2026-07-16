@@ -885,6 +885,12 @@ components:
               type: ["string", "null"]
             imageUrl:
               type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+          description: Object storage path for owner's photo
+        collaboratorPhotoPath:
+          type: ["string", "null"]
+          description: Object storage path for collaborator's photo
 
     CollaboratorResponseInput:
       type: object
@@ -897,6 +903,9 @@ components:
           type: ["number", "null"]
         lng:
           type: ["number", "null"]
+        collaboratorPhotoPath:
+          type: ["string", "null"]
+          description: Object storage path for collaborator's photo
 
     CryInput:
       type: object
@@ -931,6 +940,9 @@ components:
           type: ["integer", "null"]
         collaboratorHandle:
           type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+          description: Object storage path for owner's photo
 
     CryPatch:
       type: object
@@ -962,6 +974,9 @@ components:
           type: ["string", "null"]
         relatedCryId:
           type: ["integer", "null"]
+        photoPath:
+          type: ["string", "null"]
+          description: Object storage path for owner's photo
 
     CryLink:
       type: object

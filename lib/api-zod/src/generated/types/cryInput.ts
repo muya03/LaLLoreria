@@ -35,4 +35,9 @@ export interface CryInput {
   relatedCryId?: number | null;
   /** @nullable */
   collaboratorHandle?: string | null;
+  /**
+     * Object storage path for owner's photo
+     * @nullable
+     */
+  photoPath?: string | null;
 }

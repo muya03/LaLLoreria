@@ -41,6 +41,8 @@ const CRY_COLS = {
   collaboratorLat: criesTable.collaboratorLat,
   collaboratorLng: criesTable.collaboratorLng,
   collaboratorRespondedAt: criesTable.collaboratorRespondedAt,
+  photoPath: criesTable.photoPath,
+  collaboratorPhotoPath: criesTable.collaboratorPhotoPath,
   createdAt: criesTable.createdAt,
 };
 
@@ -98,7 +100,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
     const dbUser = await getDbUser(req.clerkUserId);
     if (!dbUser) { res.status(404).json({ error: "User not found. Please sync profile first." }); return; }
 
-    const { intensity, occurredAt, durationMinutes, reason, location, lat, lng, wasAlone, cryType, trigger, notes } = parsed.data;
+    const { intensity, occurredAt, durationMinutes, reason, location, lat, lng, wasAlone, cryType, trigger, notes, photoPath } = parsed.data;
     const relatedCryId = req.body.relatedCryId != null ? parseInt(String(req.body.relatedCryId)) || null : null;
 
     // Resolve collaborator
@@ -126,6 +128,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       notes: notes ?? null,
       relatedCryId,
       collaboratorUserId,
+      photoPath: photoPath ?? null,
     }).returning();
 
     res.status(201).json({ ...inserted[0], userName: dbUser.name });
@@ -209,6 +212,8 @@ router.patch("/:id/collaborator", requireAuth, async (req: any, res): Promise<vo
     if (!sameLocation && lat !== undefined) updates.collaboratorLat = lat;
     if (!sameLocation && lng !== undefined) updates.collaboratorLng = lng;
     if (sameLocation) { updates.collaboratorLat = null; updates.collaboratorLng = null; }
+    const collabPhoto = (req.body as any).collaboratorPhotoPath;
+    if (collabPhoto !== undefined) updates.collaboratorPhotoPath = collabPhoto ?? null;
 
     const updated = await db.update(criesTable).set(updates).where(eq(criesTable.id, id)).returning();
     res.json(updated[0]);
@@ -250,6 +255,7 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     if ("relatedCryId" in req.body) {
       updateData.relatedCryId = req.body.relatedCryId != null ? parseInt(String(req.body.relatedCryId)) || null : null;
     }
+    if (d.photoPath !== undefined) updateData.photoPath = d.photoPath;
 
     const updated = await db.update(criesTable).set(updateData).where(eq(criesTable.id, id)).returning();
     res.json({ ...updated[0], userName: dbUser.name });
