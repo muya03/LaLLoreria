@@ -284,9 +284,104 @@
   --sidebar-ring: 270 50% 65%;
 }
 
+/* ═══════════════════════════════════════════════
+   LIQUID GLASS — keyframes & utilities
+   ═══════════════════════════════════════════════ */
+
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(4%, 3%) scale(1.06); }
+  66%       { transform: translate(-3%, 5%) scale(0.95); }
+}
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40%       { transform: translate(-5%, -3%) scale(0.94); }
+  70%       { transform: translate(3%, -4%) scale(1.05); }
+}
+@keyframes orb-drift-c {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%       { transform: translate(3%, -3%) scale(1.04); }
+}
+@keyframes shimmer-x {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+@layer utilities {
+  /* ── Glass surfaces ────────────────────────── */
+  .glass {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  }
+  .dark .glass {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* Stronger glass for nav / modals */
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(40px) saturate(200%);
+    -webkit-backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      0 4px 30px rgba(0, 0, 0, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  }
+  .dark .glass-strong {
+    background: rgba(18, 12, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+      0 4px 30px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Glass for blue theme light */
+  [data-theme="blue"] .glass-strong {
+    background: rgba(240, 246, 255, 0.72);
+  }
+  [data-theme="blue"].dark .glass-strong {
+    background: rgba(10, 14, 28, 0.80);
+  }
+
+  /* ── Glow button shadow ─────────────────────── */
+  .glow-primary {
+    box-shadow: 0 4px 20px hsl(var(--primary) / 0.38), 0 1px 4px hsl(var(--primary) / 0.20);
+  }
+  .glow-primary:hover {
+    box-shadow: 0 6px 28px hsl(var(--primary) / 0.50), 0 2px 6px hsl(var(--primary) / 0.25);
+  }
+
+  /* ── Shimmer text / surface ─────────────────── */
+  .shimmer-text {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--accent-foreground)) 45%,
+      hsl(var(--primary)) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer-x 4s linear infinite;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
   }
   body {
     @apply antialiased bg-background text-foreground selection:bg-primary/20 selection:text-primary;
