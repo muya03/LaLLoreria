@@ -128,22 +128,29 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
 
 function SyncUser() {
   const { user, isSignedIn } = useUser();
+  const lastSyncedImageUrl = useRef<string | undefined>(undefined);
   const hasSynced = useRef(false);
 
   useEffect(() => {
-    if (!isSignedIn || !user || hasSynced.current) return;
+    if (!isSignedIn || !user) return;
+    const imageUrl = user.imageUrl ?? undefined;
+    const imageChanged = imageUrl !== lastSyncedImageUrl.current;
+    if (hasSynced.current && !imageChanged) return;
+
     hasSynced.current = true;
+    lastSyncedImageUrl.current = imageUrl;
 
     const displayName =
       user.fullName ??
-      [user.firstName, user.lastName].filter(Boolean).join(" ");
-    const name = (displayName || user.emailAddresses[0]?.emailAddress) ?? "Usuario";
-    const email = user.emailAddresses[0]?.emailAddress ?? "";
+      [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+    const emailAddress = user.emailAddresses[0]?.emailAddress ?? "";
+    const name = displayName || emailAddress.split("@")[0] || "Usuario";
+    const email = emailAddress;
 
     fetch("/api/users/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email }),
+      body: JSON.stringify({ name, email, imageUrl }),
       credentials: "include",
     }).catch(() => {
       hasSynced.current = false;

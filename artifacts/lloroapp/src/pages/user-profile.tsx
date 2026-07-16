@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useGetUserProfile, useGetStatsOverview, useListCries } from "@workspace/api-client-react";
 import { Heatmap } from "@/components/heatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -34,6 +34,7 @@ export function UserProfilePage() {
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex items-center gap-6">
         <Avatar className="h-24 w-24 border-4 border-primary/20 shadow-md">
+          <AvatarImage src={user.imageUrl ?? undefined} className="object-cover" />
           <AvatarFallback className="bg-primary/10 text-primary text-2xl font-bold">
             {user.name.substring(0, 2).toUpperCase()}
           </AvatarFallback>

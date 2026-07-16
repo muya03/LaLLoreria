@@ -30,16 +30,19 @@ router.get("/me", requireAuth, async (req: any, res): Promise<void> => {
 router.post("/sync", requireAuth, async (req: any, res): Promise<void> => {
   try {
     const clerkId = req.clerkUserId;
-    const { name, email } = req.body;
+    const { name, email, imageUrl } = req.body;
     if (!name || !email) { res.status(400).json({ error: "name and email required" }); return; }
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.clerkId, clerkId)).limit(1);
     if (existing.length > 0) {
-      const updated = await db.update(usersTable).set({ name, email }).where(eq(usersTable.clerkId, clerkId)).returning();
+      const updated = await db.update(usersTable)
+        .set({ name, email, ...(imageUrl !== undefined ? { imageUrl } : {}) })
+        .where(eq(usersTable.clerkId, clerkId))
+        .returning();
       res.json(updated[0]);
       return;
     }
-    const created = await db.insert(usersTable).values({ clerkId, name, email }).returning();
+    const created = await db.insert(usersTable).values({ clerkId, name, email, imageUrl: imageUrl ?? null }).returning();
     res.status(201).json(created[0]);
   } catch (err) {
     req.log.error(err);

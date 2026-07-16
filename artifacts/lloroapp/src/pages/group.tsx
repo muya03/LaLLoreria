@@ -3,7 +3,7 @@ import { EmbeddedCryMap } from "@/components/embedded-cry-map";
 import { Link } from "wouter";
 import { Heatmap } from "@/components/heatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function GroupPage() {
@@ -35,6 +35,7 @@ export function GroupPage() {
               <Link key={user.id} href={`/users/${user.id}`}>
                 <div className="bg-card p-4 rounded-2xl shadow-sm border border-border/50 flex items-center gap-4 hover:border-primary/50 transition-colors cursor-pointer group">
                   <Avatar className="h-12 w-12 border-2 border-primary/20">
+                    <AvatarImage src={user.imageUrl ?? undefined} className="object-cover" />
                     <AvatarFallback className="bg-primary/10 text-primary font-bold">
                       {user.name.substring(0, 2).toUpperCase()}
                     </AvatarFallback>

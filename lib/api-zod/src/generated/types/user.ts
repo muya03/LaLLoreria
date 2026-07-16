@@ -11,5 +11,6 @@ export interface User {
   clerkId: string;
   name: string;
   email: string;
+  imageUrl?: string | null;
   createdAt: Date;
 }

@@ -24,6 +24,7 @@ export const GetMeResponse = zod.object({
   "clerkId": zod.string(),
   "name": zod.string(),
   "email": zod.string(),
+  "imageUrl": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -36,6 +37,7 @@ export const ListUsersResponseItem = zod.object({
   "clerkId": zod.string(),
   "name": zod.string(),
   "email": zod.string(),
+  "imageUrl": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
@@ -53,6 +55,7 @@ export const GetUserProfileResponse = zod.object({
   "clerkId": zod.string(),
   "name": zod.string(),
   "email": zod.string(),
+  "imageUrl": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
