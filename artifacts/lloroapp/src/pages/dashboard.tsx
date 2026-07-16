@@ -109,26 +109,26 @@ export function DashboardPage() {
         ) : (
           <div className="space-y-2">
             {cries?.map(cry => (
-              <div
-                key={cry.id}
-                className="bg-card p-4 rounded-2xl shadow-sm border border-border/50 flex items-center gap-3"
-              >
-                <span className="text-2xl shrink-0">{INTENSITY_EMOJI[cry.intensity] ?? "😭"}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="font-bold text-sm">{cry.intensity}/10</span>
-                    {cry.cryType && (
-                      <span className="text-xs px-2 py-0.5 bg-secondary text-secondary-foreground rounded-full font-medium truncate">
-                        {cry.cryType}
-                      </span>
-                    )}
+              <Link key={cry.id} href={`/cry/${cry.id}`}>
+                <div className="bg-card p-4 rounded-2xl shadow-sm border border-border/50 flex items-center gap-3 hover:border-primary/30 hover:bg-primary/5 transition-colors cursor-pointer">
+                  <span className="text-2xl shrink-0">{INTENSITY_EMOJI[cry.intensity] ?? "😭"}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="font-bold text-sm">{cry.intensity}/10</span>
+                      {cry.cryType && (
+                        <span className="text-xs px-2 py-0.5 bg-secondary text-secondary-foreground rounded-full font-medium truncate">
+                          {cry.cryType}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {format(new Date(cry.occurredAt), "d MMM, p", { locale: es })}
+                      {cry.reason ? ` · ${cry.reason}` : ""}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {format(new Date(cry.occurredAt), "d MMM, p", { locale: es })}
-                    {cry.reason ? ` · ${cry.reason}` : ""}
-                  </p>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

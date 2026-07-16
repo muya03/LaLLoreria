@@ -17,6 +17,7 @@ import { GroupPage } from "./pages/group";
 import { UserProfilePage } from "./pages/user-profile";
 import { ProfilePage } from "./pages/profile";
 import { MapPage } from "./pages/map";
+import { CryDetailPage } from "./pages/cry-detail";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -59,7 +60,7 @@ const clerkAppearance = {
     cardBox: "bg-white dark:bg-zinc-900 rounded-3xl w-[440px] max-w-full overflow-hidden shadow-xl shadow-primary/5",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-2xl font-serif text-primary",
+    headerTitle: "text-2xl font-heading text-primary",
     headerSubtitle: "text-muted-foreground",
     socialButtonsBlockButtonText: "font-medium",
     formFieldLabel: "text-foreground font-medium",
@@ -213,11 +214,12 @@ function ClerkProviderWithRoutes() {
             <Route path="/wrapped" component={WrappedPage} />
             <Route path="/group" component={GroupPage} />
             <Route path="/users/:userId" component={UserProfilePage} />
+            <Route path="/cry/:id" component={CryDetailPage} />
             <Route path="/map" component={() => <ProtectedRoute component={MapPage} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={ProfilePage} />} />
             <Route>
               <div className="text-center py-20">
-                <h1 className="text-4xl font-serif text-primary">404</h1>
+                <h1 className="text-4xl font-heading text-primary">404</h1>
                 <p className="text-muted-foreground mt-4">Página no encontrada.</p>
               </div>
             </Route>

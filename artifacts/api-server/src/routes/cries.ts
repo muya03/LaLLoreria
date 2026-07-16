@@ -99,7 +99,8 @@ router.get("/:id", async (req, res): Promise<void> => {
       id: criesTable.id, userId: criesTable.userId, userName: usersTable.name,
       intensity: criesTable.intensity, occurredAt: criesTable.occurredAt,
       durationMinutes: criesTable.durationMinutes, reason: criesTable.reason,
-      location: criesTable.location, wasAlone: criesTable.wasAlone,
+      location: criesTable.location, lat: criesTable.lat, lng: criesTable.lng,
+      wasAlone: criesTable.wasAlone,
       cryType: criesTable.cryType, trigger: criesTable.trigger,
       notes: criesTable.notes, createdAt: criesTable.createdAt,
     }).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
