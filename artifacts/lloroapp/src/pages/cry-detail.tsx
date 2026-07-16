@@ -10,7 +10,6 @@ import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
@@ -270,8 +269,8 @@ export function CryDetailPage() {
       {!isEditing && (
         <>
           {/* Intensity hero */}
-          <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-            <CardContent className="p-6 text-center space-y-3">
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-6 text-center space-y-3">
               <div className="text-7xl">{INTENSITY_EMOJI(cry.intensity)}</div>
               <div>
                 <span className="text-4xl font-heading font-black text-primary">{cry.intensity}</span>
@@ -288,12 +287,12 @@ export function CryDetailPage() {
               {!isOwner && (
                 <p className="text-xs font-medium text-primary/80">por {cry.userName}</p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Details */}
-          <Card className="rounded-3xl border-border/50 shadow-sm">
-            <CardContent className="p-5 space-y-4">
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-4">
               {cry.reason && (
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">¿Por qué lloraste?</p>
@@ -338,13 +337,13 @@ export function CryDetailPage() {
                   <StaticMap lat={(cry as any).lat} lng={(cry as any).lng} />
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Linked cry (outbound) */}
           {relatedCry && (
-            <Card className="rounded-3xl border-border/50 shadow-sm">
-              <CardContent className="p-5">
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="p-5">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
                   <Link2 className="w-3.5 h-3.5" /> Vinculado a
                 </p>
@@ -363,14 +362,14 @@ export function CryDetailPage() {
                     <ArrowLeft className="w-4 h-4 text-primary/50 rotate-180 shrink-0" />
                   </div>
                 </Link>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Cries that link to this one (inbound) */}
           {linkedBy.length > 0 && (
-            <Card className="rounded-3xl border-border/50 shadow-sm">
-              <CardContent className="p-5 space-y-3">
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="p-5 space-y-3">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
                   <Link2 className="w-3.5 h-3.5" /> Lloros vinculados a este
                 </p>
@@ -391,8 +390,8 @@ export function CryDetailPage() {
                     </div>
                   </Link>
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
           {/* ── SECCIÓN COLABORADOR: vista del dueño ── */}
           {isOwner && (cry as any).collaboratorUserId && (() => {
@@ -403,8 +402,8 @@ export function CryDetailPage() {
             const cLat = (cry as any).collaboratorLat as number | null;
             const cLng = (cry as any).collaboratorLng as number | null;
             return (
-              <Card className="rounded-3xl border-primary/20 shadow-sm bg-primary/3">
-                <CardContent className="p-5 space-y-4">
+              <div className="glass rounded-3xl overflow-hidden border border-primary/25">
+                <div className="p-5 space-y-4">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-primary" />
                     <p className="text-sm font-semibold text-primary">Lloro colaborativo</p>
@@ -449,8 +448,8 @@ export function CryDetailPage() {
                       )}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })()}
 
@@ -478,8 +477,8 @@ export function CryDetailPage() {
             };
 
             return (
-              <Card className="rounded-3xl border-primary/30 shadow-sm bg-primary/5">
-                <CardContent className="p-5 space-y-4">
+              <div className="glass rounded-3xl overflow-hidden border border-primary/30">
+                <div className="p-5 space-y-4">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-primary" />
                     <p className="text-sm font-semibold text-primary">Tu perspectiva en este lloro</p>
@@ -570,8 +569,8 @@ export function CryDetailPage() {
                       </Button>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })()}
         </>
@@ -583,8 +582,8 @@ export function CryDetailPage() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 
             {/* Intensidad */}
-            <Card className="rounded-3xl border-border/50 shadow-sm">
-              <CardContent className="p-5 space-y-4">
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="p-5 space-y-4">
                 <FormField control={form.control} name="intensity" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-base font-semibold">¿Qué tan intenso fue?</FormLabel>
@@ -619,12 +618,12 @@ export function CryDetailPage() {
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             {/* Detalles */}
-            <Card className="rounded-3xl border-border/50 shadow-sm">
-              <CardContent className="p-5 space-y-5">
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="p-5 space-y-5">
 
                 <FormField control={form.control} name="cryType" render={({ field }) => (
                   <FormItem>
@@ -725,8 +724,8 @@ export function CryDetailPage() {
                     <FormMessage />
                   </FormItem>
                 )} />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             {submitError && (
               <div className="flex items-start gap-2 rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
