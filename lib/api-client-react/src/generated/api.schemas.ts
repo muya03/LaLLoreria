@@ -31,6 +31,15 @@ export interface HandleCheckResult {
   suggestion?: string | null;
 }
 
+export type CryCollaboratorUser = {
+  id?: number;
+  name?: string;
+  /** @nullable */
+  handle?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+} | null;
+
 export interface CryLink {
   id: number;
   intensity: number;
@@ -86,6 +95,30 @@ export interface Cry {
   relatedCry?: CryLink | null;
   linkedBy?: CryLink[];
   createdAt: string;
+  /** @nullable */
+  collaboratorUserId?: number | null;
+  /** @nullable */
+  collaboratorNote?: string | null;
+  /** @nullable */
+  collaboratorSameLocation?: boolean | null;
+  /** @nullable */
+  collaboratorLat?: number | null;
+  /** @nullable */
+  collaboratorLng?: number | null;
+  /** @nullable */
+  collaboratorRespondedAt?: string | null;
+  collaboratorUser?: CryCollaboratorUser;
+}
+
+export interface CollaboratorResponseInput {
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  sameLocation?: boolean | null;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
 }
 
 export interface CryInput {
@@ -115,6 +148,8 @@ export interface CryInput {
   notes?: string | null;
   /** @nullable */
   relatedCryId?: number | null;
+  /** @nullable */
+  collaboratorHandle?: string | null;
 }
 
 export interface CryPatch {

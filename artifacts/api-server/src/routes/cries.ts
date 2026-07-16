@@ -19,6 +19,31 @@ async function getDbUser(clerkId: string) {
   return users[0] ?? null;
 }
 
+const CRY_COLS = {
+  id: criesTable.id,
+  userId: criesTable.userId,
+  userName: usersTable.name,
+  intensity: criesTable.intensity,
+  occurredAt: criesTable.occurredAt,
+  durationMinutes: criesTable.durationMinutes,
+  reason: criesTable.reason,
+  location: criesTable.location,
+  lat: criesTable.lat,
+  lng: criesTable.lng,
+  wasAlone: criesTable.wasAlone,
+  cryType: criesTable.cryType,
+  trigger: criesTable.trigger,
+  notes: criesTable.notes,
+  relatedCryId: criesTable.relatedCryId,
+  collaboratorUserId: criesTable.collaboratorUserId,
+  collaboratorNote: criesTable.collaboratorNote,
+  collaboratorSameLocation: criesTable.collaboratorSameLocation,
+  collaboratorLat: criesTable.collaboratorLat,
+  collaboratorLng: criesTable.collaboratorLng,
+  collaboratorRespondedAt: criesTable.collaboratorRespondedAt,
+  createdAt: criesTable.createdAt,
+};
+
 // GET /api/cries
 router.get("/", async (req, res): Promise<void> => {
   try {
@@ -26,31 +51,36 @@ router.get("/", async (req, res): Promise<void> => {
     const lim = limit ? parseInt(limit as string) : 50;
     const off = offset ? parseInt(offset as string) : 0;
 
-    const cols = {
-      id: criesTable.id,
-      userId: criesTable.userId,
-      userName: usersTable.name,
-      intensity: criesTable.intensity,
-      occurredAt: criesTable.occurredAt,
-      durationMinutes: criesTable.durationMinutes,
-      reason: criesTable.reason,
-      location: criesTable.location,
-      lat: criesTable.lat,
-      lng: criesTable.lng,
-      wasAlone: criesTable.wasAlone,
-      cryType: criesTable.cryType,
-      trigger: criesTable.trigger,
-      notes: criesTable.notes,
-      relatedCryId: criesTable.relatedCryId,
-      createdAt: criesTable.createdAt,
-    };
-
     const rows = userId
-      ? await db.select(cols).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
+      ? await db.select(CRY_COLS).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
           .where(eq(criesTable.userId, parseInt(userId as string)))
           .orderBy(desc(criesTable.occurredAt)).limit(lim).offset(off)
-      : await db.select(cols).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
+      : await db.select(CRY_COLS).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
           .orderBy(desc(criesTable.occurredAt)).limit(lim).offset(off);
+
+    res.json(rows);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/cries/shared-with-me  ← MUST come before /:id
+router.get("/shared-with-me", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const dbUser = await getDbUser(req.clerkUserId);
+    if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
+
+    const colsWithOwner = {
+      ...CRY_COLS,
+      userName: usersTable.name,
+    };
+
+    const rows = await db.select(colsWithOwner)
+      .from(criesTable)
+      .innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
+      .where(eq(criesTable.collaboratorUserId, dbUser.id))
+      .orderBy(desc(criesTable.occurredAt));
 
     res.json(rows);
   } catch (err) {
@@ -71,6 +101,16 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
     const { intensity, occurredAt, durationMinutes, reason, location, lat, lng, wasAlone, cryType, trigger, notes } = parsed.data;
     const relatedCryId = req.body.relatedCryId != null ? parseInt(String(req.body.relatedCryId)) || null : null;
 
+    // Resolve collaborator
+    let collaboratorUserId: number | null = null;
+    const collabHandle = typeof req.body.collaboratorHandle === "string" ? req.body.collaboratorHandle.replace(/^@/, "").trim().toLowerCase() : null;
+    if (collabHandle) {
+      const found = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.handle, collabHandle)).limit(1);
+      if (found.length === 0) { res.status(404).json({ error: `No existe ningún usuario con @${collabHandle}` }); return; }
+      if (found[0].id === dbUser.id) { res.status(400).json({ error: "No puedes colaborar contigo mismo" }); return; }
+      collaboratorUserId = found[0].id;
+    }
+
     const inserted = await db.insert(criesTable).values({
       userId: dbUser.id,
       intensity,
@@ -85,6 +125,7 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       trigger: trigger ?? null,
       notes: notes ?? null,
       relatedCryId,
+      collaboratorUserId,
     }).returning();
 
     res.status(201).json({ ...inserted[0], userName: dbUser.name });
@@ -100,28 +141,27 @@ router.get("/:id", async (req, res): Promise<void> => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
-    const rows = await db.select({
-      id: criesTable.id, userId: criesTable.userId, userName: usersTable.name,
-      intensity: criesTable.intensity, occurredAt: criesTable.occurredAt,
-      durationMinutes: criesTable.durationMinutes, reason: criesTable.reason,
-      location: criesTable.location, lat: criesTable.lat, lng: criesTable.lng,
-      wasAlone: criesTable.wasAlone,
-      cryType: criesTable.cryType, trigger: criesTable.trigger,
-      notes: criesTable.notes, relatedCryId: criesTable.relatedCryId,
-      createdAt: criesTable.createdAt,
-    }).from(criesTable).innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
+    const rows = await db.select(CRY_COLS).from(criesTable)
+      .innerJoin(usersTable, eq(criesTable.userId, usersTable.id))
       .where(eq(criesTable.id, id)).limit(1);
 
     if (rows.length === 0) { res.status(404).json({ error: "Cry not found" }); return; }
     const cry = rows[0];
+
+    // Fetch collaborator user info
+    let collaboratorUser: { id: number; name: string; handle: string | null; imageUrl: string | null } | null = null;
+    if (cry.collaboratorUserId) {
+      const cu = await db.select({ id: usersTable.id, name: usersTable.name, handle: usersTable.handle, imageUrl: usersTable.imageUrl })
+        .from(usersTable).where(eq(usersTable.id, cry.collaboratorUserId)).limit(1);
+      collaboratorUser = cu[0] ?? null;
+    }
 
     // Fetch the cry this one links to
     let relatedCry: { id: number; intensity: number; occurredAt: Date; cryType: string | null; reason: string | null } | null = null;
     if (cry.relatedCryId) {
       const related = await db.select({
         id: criesTable.id, intensity: criesTable.intensity,
-        occurredAt: criesTable.occurredAt, cryType: criesTable.cryType,
-        reason: criesTable.reason,
+        occurredAt: criesTable.occurredAt, cryType: criesTable.cryType, reason: criesTable.reason,
       }).from(criesTable).where(eq(criesTable.id, cry.relatedCryId)).limit(1);
       relatedCry = related[0] ?? null;
     }
@@ -129,11 +169,49 @@ router.get("/:id", async (req, res): Promise<void> => {
     // Fetch cries that link to this one
     const linkedBy = await db.select({
       id: criesTable.id, intensity: criesTable.intensity,
-      occurredAt: criesTable.occurredAt, cryType: criesTable.cryType,
-      reason: criesTable.reason,
+      occurredAt: criesTable.occurredAt, cryType: criesTable.cryType, reason: criesTable.reason,
     }).from(criesTable).where(eq(criesTable.relatedCryId, id));
 
-    res.json({ ...cry, relatedCry, linkedBy });
+    res.json({ ...cry, collaboratorUser, relatedCry, linkedBy });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PATCH /api/cries/:id/collaborator  — collaborator responds
+router.patch("/:id/collaborator", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+    const dbUser = await getDbUser(req.clerkUserId);
+    if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
+
+    const cry = await db.select().from(criesTable).where(eq(criesTable.id, id)).limit(1);
+    if (cry.length === 0) { res.status(404).json({ error: "Cry not found" }); return; }
+    if (cry[0].collaboratorUserId !== dbUser.id) {
+      res.status(403).json({ error: "No eres el colaborador de este lloro" }); return;
+    }
+
+    const { note, sameLocation, lat, lng } = req.body as {
+      note?: string;
+      sameLocation?: boolean;
+      lat?: number;
+      lng?: number;
+    };
+
+    const updates: Partial<typeof criesTable.$inferInsert> = {
+      collaboratorRespondedAt: new Date(),
+    };
+    if (note !== undefined) updates.collaboratorNote = note?.trim() || null;
+    if (sameLocation !== undefined) updates.collaboratorSameLocation = sameLocation;
+    if (!sameLocation && lat !== undefined) updates.collaboratorLat = lat;
+    if (!sameLocation && lng !== undefined) updates.collaboratorLng = lng;
+    if (sameLocation) { updates.collaboratorLat = null; updates.collaboratorLng = null; }
+
+    const updated = await db.update(criesTable).set(updates).where(eq(criesTable.id, id)).returning();
+    res.json(updated[0]);
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -169,11 +247,8 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     if (d.cryType !== undefined) updateData.cryType = d.cryType;
     if (d.trigger !== undefined) updateData.trigger = d.trigger;
     if (d.notes !== undefined) updateData.notes = d.notes;
-    // relatedCryId: explicit null means "unlink"; absent means "don't touch"
     if ("relatedCryId" in req.body) {
-      updateData.relatedCryId = req.body.relatedCryId != null
-        ? parseInt(String(req.body.relatedCryId)) || null
-        : null;
+      updateData.relatedCryId = req.body.relatedCryId != null ? parseInt(String(req.body.relatedCryId)) || null : null;
     }
 
     const updated = await db.update(criesTable).set(updateData).where(eq(criesTable.id, id)).returning();

@@ -1,8 +1,8 @@
-import { useListCries, useGetStatsOverview, useGetMe } from "@workspace/api-client-react";
+import { useListCries, useGetStatsOverview, useGetMe, useListSharedWithMe } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { PlusCircle, Droplet, Calendar, TrendingUp, ChevronRight } from "lucide-react";
+import { PlusCircle, Droplet, Calendar, TrendingUp, ChevronRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +16,9 @@ export function DashboardPage() {
   const { data: user } = useGetMe();
   const { data: cries, isLoading: isLoadingCries } = useListCries({ userId: user?.id.toString(), limit: 5 });
   const { data: stats, isLoading: isLoadingStats } = useGetStatsOverview({ userId: user?.id.toString() });
+  const { data: sharedCries } = useListSharedWithMe();
+
+  const pendingShared = sharedCries?.filter(c => (c as any).collaboratorSameLocation == null) ?? [];
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -87,6 +90,55 @@ export function DashboardPage() {
         </div>
       </Link>
 
+      {/* Comparten contigo */}
+      {(sharedCries && sharedCries.length > 0) && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-heading font-bold flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Comparten contigo
+              {pendingShared.length > 0 && (
+                <span className="text-xs bg-primary text-white rounded-full px-2 py-0.5 font-semibold">
+                  {pendingShared.length} pendiente{pendingShared.length > 1 ? "s" : ""}
+                </span>
+              )}
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {sharedCries.slice(0, 3).map(cry => {
+              const isPending = (cry as any).collaboratorSameLocation == null;
+              return (
+                <Link key={cry.id} href={`/cry/${cry.id}`}>
+                  <div className={`p-4 rounded-2xl shadow-sm border flex items-center gap-3 hover:border-primary/30 hover:bg-primary/5 transition-colors cursor-pointer ${isPending ? "bg-primary/5 border-primary/20" : "bg-card border-border/50"}`}>
+                    <span className="text-2xl shrink-0">{INTENSITY_EMOJI[cry.intensity] ?? "😭"}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="font-bold text-sm">{cry.intensity}/10</span>
+                        {cry.cryType && (
+                          <span className="text-xs px-2 py-0.5 bg-secondary text-secondary-foreground rounded-full font-medium truncate">
+                            {cry.cryType}
+                          </span>
+                        )}
+                        {isPending && (
+                          <span className="text-xs px-2 py-0.5 bg-primary text-white rounded-full font-semibold shrink-0">
+                            Responder
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {format(new Date(cry.occurredAt), "d MMM, p", { locale: es })}
+                        {" · "}<span className="font-medium">{cry.userName}</span>
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Recent cries */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -118,6 +170,11 @@ export function DashboardPage() {
                       {cry.cryType && (
                         <span className="text-xs px-2 py-0.5 bg-secondary text-secondary-foreground rounded-full font-medium truncate">
                           {cry.cryType}
+                        </span>
+                      )}
+                      {(cry as any).collaboratorUserId && (
+                        <span className="text-xs px-2 py-0.5 bg-accent text-accent-foreground rounded-full font-medium shrink-0 flex items-center gap-1">
+                          <Users className="w-3 h-3" /> Compartido
                         </span>
                       )}
                     </div>

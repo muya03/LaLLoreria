@@ -24,6 +24,7 @@ import type {
   CheckGroupSlug200,
   CheckGroupSlugParams,
   CheckHandleParams,
+  CollaboratorResponseInput,
   CreateGroupInput,
   Cry,
   CryInput,
@@ -703,6 +704,83 @@ export const useCreateCry = <TError = ErrorType<void>,
       return useMutation(getCreateCryMutationOptions(options));
     }
 
+export const getListSharedWithMeUrl = () => {
+
+
+
+
+  return `/api/cries/shared-with-me`
+}
+
+/**
+ * @summary List cries where current user is the collaborator
+ */
+export const listSharedWithMe = async ( options?: RequestInit): Promise<Cry[]> => {
+
+  return customFetch<Cry[]>(getListSharedWithMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSharedWithMeQueryKey = () => {
+    return [
+    `/api/cries/shared-with-me`
+    ] as const;
+    }
+
+
+export const getListSharedWithMeQueryOptions = <TData = Awaited<ReturnType<typeof listSharedWithMe>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSharedWithMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSharedWithMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSharedWithMe>>> = ({ signal }) => listSharedWithMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSharedWithMe>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSharedWithMeQueryResult = NonNullable<Awaited<ReturnType<typeof listSharedWithMe>>>
+export type ListSharedWithMeQueryError = ErrorType<void>
+
+
+/**
+ * @summary List cries where current user is the collaborator
+ */
+
+export function useListSharedWithMe<TData = Awaited<ReturnType<typeof listSharedWithMe>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSharedWithMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSharedWithMeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetCryUrl = (id: number,) => {
 
 
@@ -919,6 +997,77 @@ export const useDeleteCry = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteCryMutationOptions(options));
+    }
+
+export const getRespondAsCollaboratorUrl = (id: number,) => {
+
+
+
+
+  return `/api/cries/${id}/collaborator`
+}
+
+/**
+ * @summary Collaborator adds note and location to a shared cry
+ */
+export const respondAsCollaborator = async (id: number,
+    collaboratorResponseInput: CollaboratorResponseInput, options?: RequestInit): Promise<Cry> => {
+
+  return customFetch<Cry>(getRespondAsCollaboratorUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(collaboratorResponseInput)
+  }
+);}
+
+
+
+
+export const getRespondAsCollaboratorMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondAsCollaborator>>, TError,{id: number;data: BodyType<CollaboratorResponseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof respondAsCollaborator>>, TError,{id: number;data: BodyType<CollaboratorResponseInput>}, TContext> => {
+
+const mutationKey = ['respondAsCollaborator'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondAsCollaborator>>, {id: number;data: BodyType<CollaboratorResponseInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  respondAsCollaborator(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondAsCollaboratorMutationResult = NonNullable<Awaited<ReturnType<typeof respondAsCollaborator>>>
+    export type RespondAsCollaboratorMutationBody = BodyType<CollaboratorResponseInput>
+    export type RespondAsCollaboratorMutationError = ErrorType<void>
+
+    /**
+ * @summary Collaborator adds note and location to a shared cry
+ */
+export const useRespondAsCollaborator = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondAsCollaborator>>, TError,{id: number;data: BodyType<CollaboratorResponseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof respondAsCollaborator>>,
+        TError,
+        {id: number;data: BodyType<CollaboratorResponseInput>},
+        TContext
+      > => {
+      return useMutation(getRespondAsCollaboratorMutationOptions(options));
     }
 
 export const getListCryTypesUrl = () => {

@@ -17,6 +17,12 @@ export const criesTable = pgTable("cries", {
   trigger: text("trigger"),
   notes: text("notes"),
   relatedCryId: integer("related_cry_id"),
+  collaboratorUserId: integer("collaborator_user_id"),
+  collaboratorNote: text("collaborator_note"),
+  collaboratorSameLocation: boolean("collaborator_same_location"),
+  collaboratorLat: doublePrecision("collaborator_lat"),
+  collaboratorLng: doublePrecision("collaborator_lng"),
+  collaboratorRespondedAt: timestamp("collaborator_responded_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

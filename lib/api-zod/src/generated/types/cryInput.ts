@@ -33,4 +33,6 @@ export interface CryInput {
   notes?: string | null;
   /** @nullable */
   relatedCryId?: number | null;
+  /** @nullable */
+  collaboratorHandle?: string | null;
 }

@@ -7,6 +7,7 @@ import * as z from "zod";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { useCreateCry, useListUsers, useGetMe } from "@workspace/api-client-react";
+import { CollaboratorPicker } from "@/components/collaborator-picker";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -22,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Heart, MapPin, Navigation, X } from "lucide-react";
+import { AlertCircle, Heart, MapPin, Navigation, X, Users } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
 
@@ -121,6 +122,8 @@ export function AddCryPage() {
   const { data: me } = useGetMe();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
+  const [collaboratorHandle, setCollaboratorHandle] = useState<string | null>(null);
+  const [collaboratorName, setCollaboratorName] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -155,7 +158,7 @@ export function AddCryPage() {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     setSubmitError(null);
     createCry.mutate(
-      { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId ?? undefined } as any },
+      { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId ?? undefined, collaboratorHandle: collaboratorHandle ?? undefined } as any },
       {
         onSuccess: (cry) => {
           sessionStorage.setItem("lastCry", JSON.stringify({
@@ -348,6 +351,25 @@ export function AddCryPage() {
                   <FormMessage />
                 </FormItem>
               )} />
+            </CardContent>
+          </Card>
+
+          {/* Colaborador */}
+          <Card className="rounded-3xl border-border/50 shadow-sm">
+            <CardContent className="p-5 space-y-3">
+              <div>
+                <p className="text-sm font-semibold flex items-center gap-2 mb-1">
+                  <Users className="w-4 h-4 text-primary" /> Lloro colaborativo
+                </p>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Opcional — invita a alguien a añadir su perspectiva.
+                </p>
+                <CollaboratorPicker
+                  value={collaboratorHandle}
+                  displayName={collaboratorName}
+                  onChange={(h, n) => { setCollaboratorHandle(h); setCollaboratorName(n); }}
+                />
+              </div>
             </CardContent>
           </Card>
 

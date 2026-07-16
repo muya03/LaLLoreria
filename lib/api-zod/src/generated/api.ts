@@ -138,7 +138,19 @@ export const ListCriesResponseItem = zod.object({
   "cryType": zod.string().nullish(),
   "reason": zod.string().nullish()
 })).optional(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
 })
 export const ListCriesResponse = zod.array(ListCriesResponseItem)
 
@@ -162,7 +174,8 @@ export const CreateCryBody = zod.object({
   "cryType": zod.string().nullish(),
   "trigger": zod.string().nullish(),
   "notes": zod.string().nullish(),
-  "relatedCryId": zod.number().nullish()
+  "relatedCryId": zod.number().nullish(),
+  "collaboratorHandle": zod.string().nullish()
 })
 
 export const createCryResponseIntensityMax = 10;
@@ -199,8 +212,74 @@ export const CreateCryResponse = zod.object({
   "cryType": zod.string().nullish(),
   "reason": zod.string().nullish()
 })).optional(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
 })
+
+
+/**
+ * @summary List cries where current user is the collaborator
+ */
+export const listSharedWithMeResponseIntensityMax = 10;
+
+
+
+export const ListSharedWithMeResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "intensity": zod.number().min(1).max(listSharedWithMeResponseIntensityMax),
+  "occurredAt": zod.coerce.date(),
+  "durationMinutes": zod.number().nullish(),
+  "reason": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "wasAlone": zod.boolean().nullish(),
+  "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
+  "trigger": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
+})
+export const ListSharedWithMeResponse = zod.array(ListSharedWithMeResponseItem)
 
 
 /**
@@ -244,7 +323,19 @@ export const GetCryResponse = zod.object({
   "cryType": zod.string().nullish(),
   "reason": zod.string().nullish()
 })).optional(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
 })
 
 
@@ -308,7 +399,19 @@ export const UpdateCryResponse = zod.object({
   "cryType": zod.string().nullish(),
   "reason": zod.string().nullish()
 })).optional(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
 })
 
 
@@ -320,6 +423,70 @@ export const DeleteCryParams = zod.object({
 })
 
 export const DeleteCryResponse = zod.void()
+
+
+/**
+ * @summary Collaborator adds note and location to a shared cry
+ */
+export const RespondAsCollaboratorParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RespondAsCollaboratorBody = zod.object({
+  "note": zod.string().nullish(),
+  "sameLocation": zod.boolean().nullish(),
+  "lat": zod.number().nullish(),
+  "lng": zod.number().nullish()
+})
+
+export const respondAsCollaboratorResponseIntensityMax = 10;
+
+
+
+export const RespondAsCollaboratorResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "intensity": zod.number().min(1).max(respondAsCollaboratorResponseIntensityMax),
+  "occurredAt": zod.coerce.date(),
+  "durationMinutes": zod.number().nullish(),
+  "reason": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "wasAlone": zod.boolean().nullish(),
+  "cryType": zod.string().nullish().describe('Tristeza | Estrés | Felicidad | Nostalgia | Frustración | Película\/Arte | Cortando cebolla'),
+  "trigger": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "lat": zod.number().nullish().describe('Latitude of the cry location'),
+  "lng": zod.number().nullish().describe('Longitude of the cry location'),
+  "relatedCryId": zod.number().nullish().describe('ID of another cry this one is linked to'),
+  "relatedCry": zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+}).nullish(),
+  "linkedBy": zod.array(zod.object({
+  "id": zod.number(),
+  "intensity": zod.number(),
+  "occurredAt": zod.coerce.date(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})).optional(),
+  "createdAt": zod.coerce.date(),
+  "collaboratorUserId": zod.number().nullish(),
+  "collaboratorNote": zod.string().nullish(),
+  "collaboratorSameLocation": zod.boolean().nullish(),
+  "collaboratorLat": zod.number().nullish(),
+  "collaboratorLng": zod.number().nullish(),
+  "collaboratorRespondedAt": zod.coerce.date().nullish(),
+  "collaboratorUser": zod.object({
+  "id": zod.number().optional(),
+  "name": zod.string().optional(),
+  "handle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish()
+}).nullish()
+})
 
 
 /**

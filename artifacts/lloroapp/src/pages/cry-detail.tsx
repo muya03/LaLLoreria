@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import { useGetCry, useUpdateCry, useGetMe, useListUsers } from "@workspace/api-client-react";
+import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ArrowLeft, Edit2, Heart, Link2, MapPin, Navigation, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Edit2, Heart, Link2, MapPin, Navigation, Users, X, Check } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
 
@@ -134,6 +134,15 @@ export function CryDetailPage() {
   const { data: me } = useGetMe();
   const { data: users } = useListUsers();
   const updateCry = useUpdateCry();
+  const respondAsCollaborator = useRespondAsCollaborator();
+
+  const [collabNote, setCollabNote] = useState("");
+  const [collabSameLocation, setCollabSameLocation] = useState<boolean | null>(null);
+  const [collabLat, setCollabLat] = useState<number | undefined>();
+  const [collabLng, setCollabLng] = useState<number | undefined>();
+  const [collabShowMap, setCollabShowMap] = useState(false);
+  const [collabSubmitError, setCollabSubmitError] = useState<string | null>(null);
+  const [collabSaveSuccess, setCollabSaveSuccess] = useState(false);
 
   const isOwner = !!(me && cry && me.id === cry.userId);
 
@@ -385,6 +394,186 @@ export function CryDetailPage() {
               </CardContent>
             </Card>
           )}
+          {/* ── SECCIÓN COLABORADOR: vista del dueño ── */}
+          {isOwner && (cry as any).collaboratorUserId && (() => {
+            const cu = (cry as any).collaboratorUser as { id: number; name: string; handle: string | null; imageUrl: string | null } | null;
+            const responded = (cry as any).collaboratorRespondedAt != null;
+            const sameLocation = (cry as any).collaboratorSameLocation as boolean | null;
+            const cNote = (cry as any).collaboratorNote as string | null;
+            const cLat = (cry as any).collaboratorLat as number | null;
+            const cLng = (cry as any).collaboratorLng as number | null;
+            return (
+              <Card className="rounded-3xl border-primary/20 shadow-sm bg-primary/3">
+                <CardContent className="p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-primary" />
+                    <p className="text-sm font-semibold text-primary">Lloro colaborativo</p>
+                    {responded
+                      ? <span className="ml-auto text-xs bg-green-100 text-green-700 rounded-full px-2 py-0.5 font-medium flex items-center gap-1"><Check className="w-3 h-3" /> Respondido</span>
+                      : <span className="ml-auto text-xs bg-amber-100 text-amber-700 rounded-full px-2 py-0.5 font-medium">Pendiente</span>}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {cu?.imageUrl
+                      ? <img src={cu.imageUrl} alt={cu.name} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                      : <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-primary shrink-0">
+                          {cu?.name?.[0]?.toUpperCase() ?? "?"}
+                        </div>}
+                    <div>
+                      <p className="text-sm font-semibold">{cu?.name ?? "Colaborador"}</p>
+                      {cu?.handle && <p className="text-xs text-muted-foreground">@{cu.handle}</p>}
+                    </div>
+                  </div>
+
+                  {responded && (
+                    <div className="space-y-2 border-t border-border/40 pt-3">
+                      {sameLocation != null && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                          <p className="text-xs text-muted-foreground">
+                            {sameLocation ? "Estaban en el mismo sitio" : "Estaban en un sitio diferente"}
+                          </p>
+                        </div>
+                      )}
+                      {!sameLocation && cLat != null && cLng != null && (
+                        <div>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Ubicación del colaborador</p>
+                          <StaticMap lat={cLat} lng={cLng} />
+                        </div>
+                      )}
+                      {cNote && (
+                        <div>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Nota</p>
+                          <p className="text-sm italic text-muted-foreground">"{cNote}"</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {/* ── SECCIÓN COLABORADOR: vista del colaborador ── */}
+          {!isOwner && me && (cry as any).collaboratorUserId === me.id && (() => {
+            const alreadyResponded = (cry as any).collaboratorRespondedAt != null;
+            const existingSameLocation = (cry as any).collaboratorSameLocation as boolean | null;
+            const existingNote = (cry as any).collaboratorNote as string | null;
+            const existingLat = (cry as any).collaboratorLat as number | null;
+            const existingLng = (cry as any).collaboratorLng as number | null;
+
+            const handleSubmit = () => {
+              setCollabSubmitError(null);
+              if (collabSameLocation === null) {
+                setCollabSubmitError("Indica si estabas en el mismo sitio o en otro.");
+                return;
+              }
+              respondAsCollaborator.mutate(
+                { id, data: { note: collabNote || null, sameLocation: collabSameLocation, lat: collabLat, lng: collabLng } as any },
+                {
+                  onSuccess: () => { setCollabSaveSuccess(true); setTimeout(() => setCollabSaveSuccess(false), 3000); },
+                  onError: (e: unknown) => setCollabSubmitError((e as { message?: string })?.message ?? "Error al guardar"),
+                }
+              );
+            };
+
+            return (
+              <Card className="rounded-3xl border-primary/30 shadow-sm bg-primary/5">
+                <CardContent className="p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-primary" />
+                    <p className="text-sm font-semibold text-primary">Tu perspectiva en este lloro</p>
+                    {alreadyResponded && (
+                      <span className="ml-auto text-xs bg-green-100 text-green-700 rounded-full px-2 py-0.5 font-medium flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Guardado
+                      </span>
+                    )}
+                  </div>
+
+                  {alreadyResponded && !collabSaveSuccess && (
+                    <div className="space-y-2 text-sm text-muted-foreground border border-border/40 rounded-xl p-3 bg-card">
+                      <p>{existingSameLocation ? "✅ Estabas en el mismo sitio" : "📍 Estabas en un sitio diferente"}</p>
+                      {existingNote && <p className="italic">"{existingNote}"</p>}
+                      {!existingSameLocation && existingLat != null && existingLng != null && (
+                        <div className="pt-1"><StaticMap lat={existingLat} lng={existingLng} /></div>
+                      )}
+                      <button type="button" onClick={() => {
+                        setCollabSameLocation(existingSameLocation);
+                        setCollabNote(existingNote ?? "");
+                        setCollabSaveSuccess(true);
+                      }} className="text-xs text-primary font-semibold hover:underline mt-1">
+                        Editar respuesta
+                      </button>
+                    </div>
+                  )}
+
+                  {(!alreadyResponded || collabSaveSuccess) && (
+                    <div className="space-y-4">
+                      {/* Ubicación */}
+                      <div>
+                        <p className="text-sm font-medium mb-2">¿Dónde estabas?</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button type="button"
+                            onClick={() => { setCollabSameLocation(true); setCollabShowMap(false); setCollabLat(undefined); setCollabLng(undefined); }}
+                            className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 text-sm font-medium transition-colors ${collabSameLocation === true ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-card hover:border-primary/30"}`}>
+                            <span className="text-xl">📍</span>
+                            Mismo sitio
+                          </button>
+                          <button type="button"
+                            onClick={() => { setCollabSameLocation(false); setCollabShowMap(true); }}
+                            className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 text-sm font-medium transition-colors ${collabSameLocation === false ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-card hover:border-primary/30"}`}>
+                            <span className="text-xl">🗺️</span>
+                            Otro sitio
+                          </button>
+                        </div>
+                      </div>
+
+                      {collabSameLocation === false && (
+                        <div className="animate-in fade-in slide-in-from-top-2 duration-200">
+                          <LocationPickerMap
+                            lat={collabLat} lng={collabLng}
+                            onPick={(la, lo) => { setCollabLat(la); setCollabLng(lo); }}
+                            onClear={() => { setCollabLat(undefined); setCollabLng(undefined); }}
+                          />
+                        </div>
+                      )}
+
+                      {/* Nota */}
+                      <div>
+                        <p className="text-sm font-medium mb-1.5">Añade una nota (opcional)</p>
+                        <Textarea
+                          value={collabNote}
+                          onChange={e => setCollabNote(e.target.value)}
+                          placeholder="¿Cómo viviste tú ese momento?"
+                          className="resize-none h-20 rounded-xl"
+                        />
+                      </div>
+
+                      {collabSubmitError && (
+                        <div className="flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>{collabSubmitError}</span>
+                        </div>
+                      )}
+
+                      {collabSaveSuccess && (
+                        <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl px-3 py-2 text-sm font-medium animate-in fade-in">
+                          ✓ Respuesta guardada
+                        </div>
+                      )}
+
+                      <Button type="button" onClick={handleSubmit}
+                        className="w-full rounded-xl bg-primary hover:bg-primary/90"
+                        disabled={respondAsCollaborator.isPending || collabSameLocation === null}>
+                        {respondAsCollaborator.isPending ? "Guardando…" : "Guardar mi perspectiva"}{" "}
+                        <Heart className="w-4 h-4 ml-2" />
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
         </>
       )}
 

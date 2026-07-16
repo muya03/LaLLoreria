@@ -5,6 +5,7 @@
  * LloroLog API - Cry tracking app
  * OpenAPI spec version: 0.1.0
  */
+import type { CryCollaboratorUser } from './cryCollaboratorUser';
 import type { CryLink } from './cryLink';
 
 export interface Cry {
@@ -52,4 +53,17 @@ export interface Cry {
   relatedCry?: CryLink | null;
   linkedBy?: CryLink[];
   createdAt: Date;
+  /** @nullable */
+  collaboratorUserId?: number | null;
+  /** @nullable */
+  collaboratorNote?: string | null;
+  /** @nullable */
+  collaboratorSameLocation?: boolean | null;
+  /** @nullable */
+  collaboratorLat?: number | null;
+  /** @nullable */
+  collaboratorLng?: number | null;
+  /** @nullable */
+  collaboratorRespondedAt?: Date | null;
+  collaboratorUser?: CryCollaboratorUser;
 }
