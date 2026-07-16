@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './checkHandleParams';
 export * from './cry';
 export * from './cryInput';
 export * from './cryLink';
@@ -16,6 +17,7 @@ export * from './getHeatmapParams';
 export * from './getStatsOverviewParams';
 export * from './getTrendsParams';
 export * from './getWrappedParams';
+export * from './handleCheckResult';
 export * from './healthStatus';
 export * from './heatmapDay';
 export * from './listCriesParams';
@@ -28,5 +30,6 @@ export * from './trendStatsByHourItem';
 export * from './trendStatsByLocationItem';
 export * from './trendStatsByTypeItem';
 export * from './trendStatsByWeekdayItem';
+export * from './updateMeInput';
 export * from './user';
 export * from './wrappedSummary';

@@ -25,7 +25,40 @@ export const GetMeResponse = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "imageUrl": zod.string().nullish(),
+  "handle": zod.string().nullish(),
   "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update current user profile (handle, name)
+ */
+export const UpdateMeBody = zod.object({
+  "handle": zod.string().nullish(),
+  "name": zod.string().nullish()
+})
+
+export const UpdateMeResponse = zod.object({
+  "id": zod.number(),
+  "clerkId": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "handle": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Check if a handle is available
+ */
+export const CheckHandleQueryParams = zod.object({
+  "handle": zod.coerce.string()
+})
+
+export const CheckHandleResponse = zod.object({
+  "available": zod.boolean(),
+  "suggestion": zod.string().nullish()
 })
 
 
@@ -38,6 +71,7 @@ export const ListUsersResponseItem = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "imageUrl": zod.string().nullish(),
+  "handle": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
@@ -56,6 +90,7 @@ export const GetUserProfileResponse = zod.object({
   "name": zod.string(),
   "email": zod.string(),
   "imageUrl": zod.string().nullish(),
+  "handle": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 

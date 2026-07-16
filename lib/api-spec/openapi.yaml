@@ -47,6 +47,46 @@ paths:
                 $ref: "#/components/schemas/User"
         "401":
           description: Unauthorized
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile (handle, name)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeInput"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid handle
+        "409":
+          description: Handle already taken
+
+  /users/check-handle:
+    get:
+      operationId: checkHandle
+      tags: [users]
+      summary: Check if a handle is available
+      parameters:
+        - name: handle
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Availability result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandleCheckResult"
 
   /users:
     get:
@@ -381,9 +421,30 @@ components:
         imageUrl:
           type: string
           nullable: true
+        handle:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
+
+    UpdateMeInput:
+      type: object
+      properties:
+        handle:
+          type: ["string", "null"]
+        name:
+          type: ["string", "null"]
+
+    HandleCheckResult:
+      type: object
+      required: [available]
+      properties:
+        available:
+          type: boolean
+        suggestion:
+          type: string
+          nullable: true
 
     Cry:
       type: object

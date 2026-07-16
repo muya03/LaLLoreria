@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk, useUser } from "@clerk/react";
+import { useGetMe } from "@workspace/api-client-react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { Switch, Route, Redirect, useLocation, Router as WouterRouter } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import { UserProfilePage } from "./pages/user-profile";
 import { ProfilePage } from "./pages/profile";
 import { MapPage } from "./pages/map";
 import { CryDetailPage } from "./pages/cry-detail";
+import { HandleSetupModal } from "./components/handle-setup-modal";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -160,6 +162,16 @@ function SyncUser() {
   return null;
 }
 
+function HandlePrompt() {
+  const { isSignedIn } = useUser();
+  const { data: me, isLoading } = useGetMe();
+
+  if (!isSignedIn || isLoading || !me) return null;
+  if (me.handle) return null;
+
+  return <HandleSetupModal />;
+}
+
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const queryClient = useQueryClient();
@@ -208,6 +220,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <SyncUser />
+        <HandlePrompt />
         <ClerkQueryClientCacheInvalidator />
         <Layout>
           <Switch>

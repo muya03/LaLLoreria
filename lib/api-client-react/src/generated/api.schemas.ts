@@ -15,7 +15,20 @@ export interface User {
   name: string;
   email: string;
   imageUrl?: string | null;
+  handle?: string | null;
   createdAt: string;
+}
+
+export interface UpdateMeInput {
+  /** @nullable */
+  handle?: string | null;
+  /** @nullable */
+  name?: string | null;
+}
+
+export interface HandleCheckResult {
+  available: boolean;
+  suggestion?: string | null;
 }
 
 export interface CryLink {
@@ -240,6 +253,10 @@ export interface PoemResponse {
   /** @nullable */
   supportMessage?: string | null;
 }
+
+export type CheckHandleParams = {
+handle: string;
+};
 
 export type ListCriesParams = {
 /**
