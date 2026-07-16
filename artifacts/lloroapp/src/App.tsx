@@ -22,6 +22,7 @@ import { ProfilePage } from "./pages/profile";
 import { MapPage } from "./pages/map";
 import { CryDetailPage } from "./pages/cry-detail";
 import { HandleSetupModal } from "./components/handle-setup-modal";
+import { PWAInstallModal } from "./components/pwa-install-modal";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -223,6 +224,7 @@ function ClerkProviderWithRoutes() {
       <QueryClientProvider client={queryClient}>
         <SyncUser />
         <HandlePrompt />
+        <PWAInstallModal />
         <ClerkQueryClientCacheInvalidator />
         <Layout>
           <Switch>
