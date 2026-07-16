@@ -396,6 +396,322 @@ paths:
               schema:
                 $ref: "#/components/schemas/PoemResponse"
 
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List current user's groups
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupItem"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a new group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupInput"
+      responses:
+        "201":
+          description: Created group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupItem"
+
+  /groups/check-slug:
+    get:
+      operationId: checkGroupSlug
+      tags: [groups]
+      summary: Check if a group slug is available
+      parameters:
+        - name: slug
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Availability result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available]
+                properties:
+                  available:
+                    type: boolean
+
+  /groups/{id}:
+    get:
+      operationId: getGroup
+      tags: [groups]
+      summary: Get group details (members only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupDetail"
+    patch:
+      operationId: updateGroup
+      tags: [groups]
+      summary: Update group (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupInput"
+      responses:
+        "200":
+          description: Updated group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupItem"
+
+  /groups/{id}/members:
+    get:
+      operationId: listGroupMembers
+      tags: [groups]
+      summary: List group members
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Members list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMemberItem"
+
+  /groups/{id}/members/{userId}:
+    delete:
+      operationId: removeGroupMember
+      tags: [groups]
+      summary: Remove member or leave group
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /groups/{id}/members/{userId}/role:
+    patch:
+      operationId: updateGroupMemberRole
+      tags: [groups]
+      summary: Promote or demote a member (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRoleInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /groups/{id}/invite:
+    post:
+      operationId: inviteToGroup
+      tags: [groups]
+      summary: Invite someone by @handle or email
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteInput"
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  token:
+                    type: string
+                  status:
+                    type: string
+
+  /groups/{id}/messages:
+    get:
+      operationId: listGroupMessages
+      tags: [groups]
+      summary: Get group chat messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMessageItem"
+    post:
+      operationId: sendGroupMessage
+      tags: [groups]
+      summary: Send a message to group chat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageInput"
+      responses:
+        "201":
+          description: Sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupMessageItem"
+
+  /invitations:
+    get:
+      operationId: listInvitations
+      tags: [invitations]
+      summary: List pending invitations for current user
+      responses:
+        "200":
+          description: Pending invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvitationItem"
+
+  /invitations/{token}/accept:
+    post:
+      operationId: acceptInvitation
+      tags: [invitations]
+      summary: Accept a group invitation
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, groupId]
+                properties:
+                  ok:
+                    type: boolean
+                  groupId:
+                    type: integer
+
+  /invitations/{token}/decline:
+    post:
+      operationId: declineInvitation
+      tags: [invitations]
+      summary: Decline a group invitation
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
 components:
   schemas:
     HealthStatus:
@@ -737,3 +1053,150 @@ components:
           type: string
         supportMessage:
           type: ["string", "null"]
+
+    GroupItem:
+      type: object
+      required: [id, name, slug, createdByUserId, createdAt, memberCount]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        createdByUserId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        memberCount:
+          type: integer
+        lastMessage:
+          type: ["string", "null"]
+        lastMessageAt:
+          type: ["string", "null"]
+
+    GroupDetail:
+      allOf:
+        - $ref: "#/components/schemas/GroupItem"
+        - type: object
+          required: [myRole]
+          properties:
+            myRole:
+              type: string
+              enum: [admin, member]
+
+    GroupMemberItem:
+      type: object
+      required: [id, groupId, userId, role, joinedAt, userName]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+          enum: [admin, member]
+        joinedAt:
+          type: string
+          format: date-time
+        userName:
+          type: string
+        userHandle:
+          type: ["string", "null"]
+        userImageUrl:
+          type: ["string", "null"]
+
+    GroupMessageItem:
+      type: object
+      required: [id, groupId, userId, content, createdAt, userName]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        userId:
+          type: integer
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        userName:
+          type: string
+        userHandle:
+          type: ["string", "null"]
+        userImageUrl:
+          type: ["string", "null"]
+
+    InvitationItem:
+      type: object
+      required: [id, token, status, createdAt, groupId, groupName, groupSlug, invitedByName]
+      properties:
+        id:
+          type: integer
+        token:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        groupId:
+          type: integer
+        groupName:
+          type: string
+        groupSlug:
+          type: string
+        groupImageUrl:
+          type: ["string", "null"]
+        invitedByName:
+          type: string
+        invitedByHandle:
+          type: ["string", "null"]
+
+    CreateGroupInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+
+    UpdateGroupInput:
+      type: object
+      properties:
+        name:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+
+    InviteInput:
+      type: object
+      properties:
+        handle:
+          type: string
+        email:
+          type: string
+
+    SendMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    UpdateMemberRoleInput:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, member]

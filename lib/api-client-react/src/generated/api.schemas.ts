@@ -254,6 +254,116 @@ export interface PoemResponse {
   supportMessage?: string | null;
 }
 
+export interface GroupItem {
+  id: number;
+  name: string;
+  slug: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  createdByUserId: number;
+  createdAt: string;
+  memberCount: number;
+  /** @nullable */
+  lastMessage?: string | null;
+  /** @nullable */
+  lastMessageAt?: string | null;
+}
+
+export type GroupDetailMyRole = typeof GroupDetailMyRole[keyof typeof GroupDetailMyRole];
+
+
+export const GroupDetailMyRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export type GroupDetail = GroupItem & {
+  myRole: GroupDetailMyRole;
+};
+
+export type GroupMemberItemRole = typeof GroupMemberItemRole[keyof typeof GroupMemberItemRole];
+
+
+export const GroupMemberItemRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface GroupMemberItem {
+  id: number;
+  groupId: number;
+  userId: number;
+  role: GroupMemberItemRole;
+  joinedAt: string;
+  userName: string;
+  /** @nullable */
+  userHandle?: string | null;
+  /** @nullable */
+  userImageUrl?: string | null;
+}
+
+export interface GroupMessageItem {
+  id: number;
+  groupId: number;
+  userId: number;
+  content: string;
+  createdAt: string;
+  userName: string;
+  /** @nullable */
+  userHandle?: string | null;
+  /** @nullable */
+  userImageUrl?: string | null;
+}
+
+export interface InvitationItem {
+  id: number;
+  token: string;
+  status: string;
+  createdAt: string;
+  groupId: number;
+  groupName: string;
+  groupSlug: string;
+  /** @nullable */
+  groupImageUrl?: string | null;
+  invitedByName: string;
+  /** @nullable */
+  invitedByHandle?: string | null;
+}
+
+export interface CreateGroupInput {
+  name: string;
+  slug: string;
+  /** @nullable */
+  imageUrl?: string | null;
+}
+
+export interface UpdateGroupInput {
+  name?: string;
+  /** @nullable */
+  imageUrl?: string | null;
+}
+
+export interface InviteInput {
+  handle?: string;
+  email?: string;
+}
+
+export interface SendMessageInput {
+  content: string;
+}
+
+export type UpdateMemberRoleInputRole = typeof UpdateMemberRoleInputRole[keyof typeof UpdateMemberRoleInputRole];
+
+
+export const UpdateMemberRoleInputRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface UpdateMemberRoleInput {
+  role: UpdateMemberRoleInputRole;
+}
+
 export type CheckHandleParams = {
 handle: string;
 };
@@ -320,5 +430,36 @@ export type GetStatsOverviewParams = {
  * @nullable
  */
 userId?: string | null;
+};
+
+export type CheckGroupSlugParams = {
+slug: string;
+};
+
+export type CheckGroupSlug200 = {
+  available: boolean;
+};
+
+export type RemoveGroupMember200 = {
+  ok?: boolean;
+};
+
+export type UpdateGroupMemberRole200 = {
+  ok?: boolean;
+};
+
+export type InviteToGroup201 = {
+  id?: number;
+  token?: string;
+  status?: string;
+};
+
+export type AcceptInvitation200 = {
+  ok: boolean;
+  groupId: number;
+};
+
+export type DeclineInvitation200 = {
+  ok?: boolean;
 };
 

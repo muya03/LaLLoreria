@@ -15,6 +15,7 @@ import { CalmPage } from "./pages/calm";
 import { StatsPage } from "./pages/stats";
 import { WrappedPage } from "./pages/wrapped";
 import { GroupPage } from "./pages/group";
+import { GroupDetailPage } from "./pages/group-detail";
 import { UserProfilePage } from "./pages/user-profile";
 import { ProfilePage } from "./pages/profile";
 import { MapPage } from "./pages/map";
@@ -232,7 +233,8 @@ function ClerkProviderWithRoutes() {
             <Route path="/calm" component={CalmPage} />
             <Route path="/stats" component={StatsPage} />
             <Route path="/wrapped" component={WrappedPage} />
-            <Route path="/group" component={GroupPage} />
+            <Route path="/group" component={() => <ProtectedRoute component={GroupPage} />} />
+            <Route path="/group/:id" component={() => <ProtectedRoute component={GroupDetailPage} />} />
             <Route path="/users/:userId" component={UserProfilePage} />
             <Route path="/cry/:id" component={CryDetailPage} />
             <Route path="/map" component={() => <ProtectedRoute component={MapPage} />} />

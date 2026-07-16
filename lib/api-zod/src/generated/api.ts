@@ -470,3 +470,256 @@ export const GeneratePoemResponse = zod.object({
 })
 
 
+/**
+ * @summary List current user's groups
+ */
+export const ListGroupsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "createdByUserId": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "memberCount": zod.number(),
+  "lastMessage": zod.string().nullish(),
+  "lastMessageAt": zod.string().nullish()
+})
+export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
+
+
+/**
+ * @summary Create a new group
+ */
+export const CreateGroupBody = zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "imageUrl": zod.string().nullish()
+})
+
+export const CreateGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "createdByUserId": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "memberCount": zod.number(),
+  "lastMessage": zod.string().nullish(),
+  "lastMessageAt": zod.string().nullish()
+})
+
+
+/**
+ * @summary Check if a group slug is available
+ */
+export const CheckGroupSlugQueryParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const CheckGroupSlugResponse = zod.object({
+  "available": zod.boolean()
+})
+
+
+/**
+ * @summary Get group details (members only)
+ */
+export const GetGroupParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "createdByUserId": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "memberCount": zod.number(),
+  "lastMessage": zod.string().nullish(),
+  "lastMessageAt": zod.string().nullish()
+}).and(zod.object({
+  "myRole": zod.enum(['admin', 'member'])
+}))
+
+
+/**
+ * @summary Update group (admin only)
+ */
+export const UpdateGroupParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateGroupBody = zod.object({
+  "name": zod.string().optional(),
+  "imageUrl": zod.string().nullish()
+})
+
+export const UpdateGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "createdByUserId": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "memberCount": zod.number(),
+  "lastMessage": zod.string().nullish(),
+  "lastMessageAt": zod.string().nullish()
+})
+
+
+/**
+ * @summary List group members
+ */
+export const ListGroupMembersParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListGroupMembersResponseItem = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "userId": zod.number(),
+  "role": zod.enum(['admin', 'member']),
+  "joinedAt": zod.coerce.date(),
+  "userName": zod.string(),
+  "userHandle": zod.string().nullish(),
+  "userImageUrl": zod.string().nullish()
+})
+export const ListGroupMembersResponse = zod.array(ListGroupMembersResponseItem)
+
+
+/**
+ * @summary Remove member or leave group
+ */
+export const RemoveGroupMemberParams = zod.object({
+  "id": zod.coerce.number(),
+  "userId": zod.coerce.number()
+})
+
+export const RemoveGroupMemberResponse = zod.object({
+  "ok": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Promote or demote a member (admin only)
+ */
+export const UpdateGroupMemberRoleParams = zod.object({
+  "id": zod.coerce.number(),
+  "userId": zod.coerce.number()
+})
+
+export const UpdateGroupMemberRoleBody = zod.object({
+  "role": zod.enum(['admin', 'member'])
+})
+
+export const UpdateGroupMemberRoleResponse = zod.object({
+  "ok": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Invite someone by @handle or email
+ */
+export const InviteToGroupParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const InviteToGroupBody = zod.object({
+  "handle": zod.string().optional(),
+  "email": zod.string().optional()
+})
+
+export const InviteToGroupResponse = zod.object({
+  "id": zod.number().optional(),
+  "token": zod.string().optional(),
+  "status": zod.string().optional()
+})
+
+
+/**
+ * @summary Get group chat messages
+ */
+export const ListGroupMessagesParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListGroupMessagesResponseItem = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "userId": zod.number(),
+  "content": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "userName": zod.string(),
+  "userHandle": zod.string().nullish(),
+  "userImageUrl": zod.string().nullish()
+})
+export const ListGroupMessagesResponse = zod.array(ListGroupMessagesResponseItem)
+
+
+/**
+ * @summary Send a message to group chat
+ */
+export const SendGroupMessageParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SendGroupMessageBody = zod.object({
+  "content": zod.string()
+})
+
+export const SendGroupMessageResponse = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "userId": zod.number(),
+  "content": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "userName": zod.string(),
+  "userHandle": zod.string().nullish(),
+  "userImageUrl": zod.string().nullish()
+})
+
+
+/**
+ * @summary List pending invitations for current user
+ */
+export const ListInvitationsResponseItem = zod.object({
+  "id": zod.number(),
+  "token": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "groupId": zod.number(),
+  "groupName": zod.string(),
+  "groupSlug": zod.string(),
+  "groupImageUrl": zod.string().nullish(),
+  "invitedByName": zod.string(),
+  "invitedByHandle": zod.string().nullish()
+})
+export const ListInvitationsResponse = zod.array(ListInvitationsResponseItem)
+
+
+/**
+ * @summary Accept a group invitation
+ */
+export const AcceptInvitationParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const AcceptInvitationResponse = zod.object({
+  "ok": zod.boolean(),
+  "groupId": zod.number()
+})
+
+
+/**
+ * @summary Decline a group invitation
+ */
+export const DeclineInvitationParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const DeclineInvitationResponse = zod.object({
+  "ok": zod.boolean().optional()
+})
+
+
