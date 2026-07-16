@@ -142,7 +142,7 @@ export function DashboardPage() {
 
       {/* Recent cries */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex items-center justify-between px-1 pt-4 border-t border-border/25">
           <h2 className="text-base font-heading font-bold">Últimos registros</h2>
           <Link href="/stats" className="text-xs text-primary font-semibold flex items-center gap-0.5 hover:underline">
             Ver todo <ChevronRight className="w-3 h-3" />
