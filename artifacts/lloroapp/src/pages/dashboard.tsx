@@ -20,7 +20,7 @@ export function DashboardPage() {
   const pendingShared = sharedCries?.filter(c => (c as any).collaboratorSameLocation == null) ?? [];
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-3 duration-500">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-3 duration-500">
 
       {/* Header */}
       <div className="flex items-center justify-between gap-3 pt-1">
@@ -141,7 +141,7 @@ export function DashboardPage() {
       )}
 
       {/* Recent cries */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-base font-heading font-bold">Últimos registros</h2>
           <Link href="/stats" className="text-xs text-primary font-semibold flex items-center gap-0.5 hover:underline">
@@ -160,7 +160,7 @@ export function DashboardPage() {
             <p className="text-xs text-muted-foreground/60">Cuando lo necesites, aquí estamos.</p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {cries?.map(cry => (
               <Link key={cry.id} href={`/cry/${cry.id}`}>
                 <div className="glass rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:bg-white/20 transition-all active:scale-[0.99] group">
