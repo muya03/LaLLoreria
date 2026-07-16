@@ -13,11 +13,11 @@ export function HomePage() {
         <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary shadow-sm">
           <Droplet className="w-10 h-10" fill="currentColor" />
         </div>
-        <h1 className="text-3xl md:text-5xl font-serif font-bold text-primary leading-tight tracking-tight">
+        <h1 className="text-3xl md:text-5xl font-heading font-bold text-primary leading-tight tracking-tight">
           Un espacio seguro<br />para tus lágrimas
         </h1>
         <p className="text-base text-muted-foreground leading-relaxed">
-          LloroLog es un diario íntimo para ti y tus amigos. Registra tus emociones, descubre patrones y encuentra apoyo.
+          La Llorería es un diario íntimo para ti y tus amigos. Registra tus emociones, descubre patrones y encuentra apoyo.
         </p>
       </div>
 

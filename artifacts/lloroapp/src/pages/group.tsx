@@ -12,13 +12,13 @@ export function GroupPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h1 className="text-3xl font-serif font-bold text-primary">El Grupo</h1>
+        <h1 className="text-3xl font-heading font-bold text-primary">El Grupo</h1>
         <p className="text-muted-foreground">Porque las penas se pasan mejor acompañados.</p>
       </div>
 
       <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
         <CardHeader>
-          <CardTitle className="font-serif">Mapa grupal</CardTitle>
+          <CardTitle className="font-heading">Mapa grupal</CardTitle>
         </CardHeader>
         <CardContent>
           <Heatmap />
@@ -26,7 +26,7 @@ export function GroupPage() {
       </Card>
 
       <div className="space-y-4">
-        <h2 className="text-xl font-serif font-bold">Miembros</h2>
+        <h2 className="text-xl font-heading font-bold">Miembros</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {isLoadingUsers ? (
             Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)

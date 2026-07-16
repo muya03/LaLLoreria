@@ -117,7 +117,7 @@ export function ProfilePage() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in duration-500">
       <div>
-        <h1 className="text-3xl font-serif font-bold text-primary">Tu Perfil</h1>
+        <h1 className="text-3xl font-heading font-bold text-primary">Tu Perfil</h1>
         <p className="text-muted-foreground">Ajustes y cuenta.</p>
       </div>
 

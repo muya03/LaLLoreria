@@ -116,7 +116,7 @@ export function EmbeddedCryMap({ mode, userId, title }: Props) {
     <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="font-serif flex items-center gap-2">
+          <CardTitle className="font-heading flex items-center gap-2">
             <MapPin className="w-5 h-5 text-primary" />
             {title ?? (mode === "personal" ? "Dónde has llorado" : "Dónde llora el grupo")}
           </CardTitle>

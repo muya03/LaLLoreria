@@ -77,7 +77,7 @@ function MobileHeader() {
     <header className="md:hidden sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/40">
       <div className="flex items-center gap-2 px-4 h-12">
         <Droplet className="w-5 h-5 text-primary" fill="currentColor" />
-        <span className="font-serif font-bold text-lg tracking-tight text-primary">LloroLog</span>
+        <span className="font-heading font-bold text-lg tracking-tight text-primary">La Llorería</span>
       </div>
     </header>
   );
@@ -102,7 +102,7 @@ function Sidebar() {
     <aside className="hidden md:flex w-64 shrink-0 border-r min-h-[100dvh] p-4 flex-col gap-3 bg-card/50">
       <div className="flex items-center gap-2 px-2 pb-4 border-b">
         <Droplet className="w-6 h-6 text-primary" fill="currentColor" />
-        <span className="font-serif font-bold text-xl tracking-tight text-primary">LloroLog</span>
+        <span className="font-heading font-bold text-xl tracking-tight text-primary">La Llorería</span>
       </div>
       <nav className="flex-1 flex flex-col gap-1">
         {sideItems.map(({ href, icon: Icon, label, primary }) => {

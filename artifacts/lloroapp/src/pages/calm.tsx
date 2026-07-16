@@ -49,7 +49,7 @@ export function CalmPage() {
                 ease: "easeInOut" 
               }}
             >
-              <p className="text-xl font-serif text-primary font-medium tracking-widest uppercase">
+              <p className="text-xl font-heading text-primary font-medium tracking-widest uppercase">
                 Respira
               </p>
             </motion.div>
@@ -63,8 +63,8 @@ export function CalmPage() {
             className="text-center relative z-10 max-w-lg mx-auto"
           >
             <div className="bg-white/40 dark:bg-black/20 backdrop-blur-md p-10 rounded-[3rem] shadow-xl border border-white/50 dark:border-white/10">
-              <h2 className="font-serif text-2xl mb-8 text-primary/80 italic">Para ti:</h2>
-              <div className="font-serif text-xl md:text-2xl leading-relaxed text-foreground whitespace-pre-line mb-10">
+              <h2 className="font-heading text-2xl mb-8 text-primary/80 italic">Para ti:</h2>
+              <div className="font-heading text-xl md:text-2xl leading-relaxed text-foreground whitespace-pre-line mb-10">
                 {poem}
               </div>
               <p className="text-muted-foreground text-sm font-medium">

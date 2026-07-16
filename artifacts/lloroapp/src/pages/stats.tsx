@@ -12,13 +12,13 @@ export function StatsPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h1 className="text-3xl font-serif font-bold text-primary">Tus Estadísticas</h1>
+        <h1 className="text-3xl font-heading font-bold text-primary">Tus Estadísticas</h1>
         <p className="text-muted-foreground">Un vistazo a tu mundo emocional.</p>
       </div>
 
       <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
         <CardHeader>
-          <CardTitle className="font-serif">El mapa de tus lágrimas</CardTitle>
+          <CardTitle className="font-heading">El mapa de tus lágrimas</CardTitle>
         </CardHeader>
         <CardContent>
           <Heatmap userId={user?.id.toString()} />
@@ -27,14 +27,14 @@ export function StatsPage() {
 
       {trends?.peakInsight && (
         <div className="bg-primary/10 border border-primary/20 rounded-3xl p-6 text-center">
-          <p className="text-lg font-serif italic text-primary">"{trends.peakInsight}"</p>
+          <p className="text-lg font-heading italic text-primary">"{trends.peakInsight}"</p>
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="rounded-3xl border-border/50 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg font-serif">Por tipo de emoción</CardTitle>
+            <CardTitle className="text-lg font-heading">Por tipo de emoción</CardTitle>
           </CardHeader>
           <CardContent className="h-64">
             {isLoading ? <Skeleton className="w-full h-full rounded-xl" /> : (
@@ -56,7 +56,7 @@ export function StatsPage() {
 
         <Card className="rounded-3xl border-border/50 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg font-serif">Acompañamiento</CardTitle>
+            <CardTitle className="text-lg font-heading">Acompañamiento</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center h-64">
             {isLoading ? <Skeleton className="w-40 h-40 rounded-full" /> : (

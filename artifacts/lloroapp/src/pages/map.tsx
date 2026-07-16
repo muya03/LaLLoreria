@@ -353,7 +353,7 @@ export function MapPage() {
         {/* Sidebar filters — desktop */}
         <div className="hidden md:flex w-72 shrink-0 flex-col border-r bg-card/50 overflow-y-auto">
           <div className="p-5 border-b">
-            <h1 className="text-xl font-serif font-bold text-primary flex items-center gap-2">
+            <h1 className="text-xl font-heading font-bold text-primary flex items-center gap-2">
               <MapPin className="w-5 h-5" /> Mapa de lloros
             </h1>
             <div className="flex gap-1.5 mt-3">
@@ -381,7 +381,7 @@ export function MapPage() {
           <div className="md:hidden flex items-center justify-between px-4 py-3 bg-background border-b">
             <div className="flex items-center gap-2">
               <MapPin className="w-5 h-5 text-primary" />
-              <h1 className="font-serif font-bold text-lg text-primary">Mapa de lloros</h1>
+              <h1 className="font-heading font-bold text-lg text-primary">Mapa de lloros</h1>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex gap-1">

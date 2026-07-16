@@ -23,7 +23,7 @@ export function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-3xl font-serif font-bold text-primary leading-tight">
+          <h1 className="text-2xl md:text-3xl font-heading font-bold text-primary leading-tight">
             Hola, {user?.name.split(" ")[0] ?? "…"} 👋
           </h1>
           <p className="text-sm text-muted-foreground">Bienvenido a tu espacio seguro.</p>
@@ -90,7 +90,7 @@ export function DashboardPage() {
       {/* Recent cries */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-serif font-bold">Últimos registros</h2>
+          <h2 className="text-lg font-heading font-bold">Últimos registros</h2>
           <Link href="/stats" className="text-xs text-primary font-semibold hover:underline flex items-center gap-0.5">
             Ver todo <ChevronRight className="w-3 h-3" />
           </Link>

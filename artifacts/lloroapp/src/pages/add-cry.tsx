@@ -204,7 +204,7 @@ export function AddCryPage() {
   return (
     <div className="max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-6">
-        <h1 className="text-2xl font-serif font-bold text-primary mb-1">Registrar lloro</h1>
+        <h1 className="text-2xl font-heading font-bold text-primary mb-1">Registrar lloro</h1>
         <p className="text-sm text-muted-foreground">Tómate tu tiempo. Este es un espacio seguro.</p>
       </div>
 

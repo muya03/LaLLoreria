@@ -28,7 +28,7 @@ export function UserProfilePage() {
           </AvatarFallback>
         </Avatar>
         <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground">{user.name}</h1>
+          <h1 className="text-3xl font-heading font-bold text-foreground">{user.name}</h1>
           <p className="text-muted-foreground">Miembro desde {new Date(user.createdAt).getFullYear()}</p>
         </div>
       </div>
@@ -50,7 +50,7 @@ export function UserProfilePage() {
 
       <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
         <CardHeader>
-          <CardTitle className="font-serif text-lg">El año de {user.name.split(" ")[0]}</CardTitle>
+          <CardTitle className="font-heading text-lg">El año de {user.name.split(" ")[0]}</CardTitle>
         </CardHeader>
         <CardContent>
           <Heatmap userId={userId} />

@@ -184,13 +184,13 @@ function ClerkProviderWithRoutes() {
       localization={{
         signIn: {
           start: {
-            title: "Bienvenido a LloroLog",
+            title: "Bienvenido a La Llorería",
             subtitle: "Entra a tu espacio seguro",
           },
         },
         signUp: {
           start: {
-            title: "Únete a LloroLog",
+            title: "Únete a La Llorería",
             subtitle: "Un lugar para sentir sin juzgar",
           },
         },
