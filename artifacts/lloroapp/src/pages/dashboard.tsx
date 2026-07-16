@@ -160,7 +160,7 @@ export function DashboardPage() {
             <p className="text-xs text-muted-foreground/60">Cuando lo necesites, aquí estamos.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {cries?.map(cry => (
               <Link key={cry.id} href={`/cry/${cry.id}`}>
                 <div className="glass rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:bg-white/20 transition-all active:scale-[0.99] group">
