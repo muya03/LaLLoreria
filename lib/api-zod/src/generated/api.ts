@@ -648,7 +648,8 @@ export const GeneratePoemBody = zod.object({
 export const GeneratePoemResponse = zod.object({
   "poem": zod.string(),
   "breathingGuide": zod.string(),
-  "supportMessage": zod.string().nullish()
+  "supportMessage": zod.string().nullish(),
+  "generatedByAi": zod.boolean().optional().describe('false cuando el poema viene del repertorio local en vez de la IA')
 })
 
 

@@ -11,4 +11,6 @@ export interface PoemResponse {
   breathingGuide: string;
   /** @nullable */
   supportMessage?: string | null;
+  /** false cuando el poema viene del repertorio local en vez de la IA */
+  generatedByAi?: boolean;
 }

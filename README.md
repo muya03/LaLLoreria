@@ -34,7 +34,7 @@
 | 🗓️ Mapa de calor | Vista estilo GitHub con todos los días del año |
 | 📊 Tendencias | Gráficas por día de la semana, hora del día, tipo de lloro y ubicación |
 | 🎬 Cry Wrapped | Resumen anual al estilo Spotify Wrapped con animaciones |
-| 🌿 Calm Corner | Genera un poema reconfortante con IA (Claude / Anthropic) al estilo García Lorca |
+| 🌿 Calm Corner | Respiración guiada y poema reconfortante al estilo García Lorca, generado con IA (Claude / Anthropic) o tomado del repertorio propio si no hay IA |
 | 🆘 Necesito ayuda | Botón especial que aparece al registrar intensidad 10 |
 | 👥 Estadísticas de grupo | Vista compartida con todos los miembros |
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
@@ -408,14 +408,19 @@ servicio, la funcionalidad asociada se desactiva sola sin romper el resto.
 |---|---|---|
 | **Clerk** | Autenticación (obligatorio) | La app no arranca |
 | **PostgreSQL** | Datos (obligatorio) | La app no arranca |
-| **Anthropic** | Poemas del Calm Corner (obligatorio hoy) | El servidor no arranca — ver aviso abajo |
+| **Anthropic** (`AI_INTEGRATIONS_ANTHROPIC_*`) | Poemas del Calm Corner | El Calm Corner usa su repertorio propio de poemas lorquianos |
 | **S3 / R2** (`S3_BUCKET`) | Fotos fuera de Replit | Usa el object storage de Replit |
 | **Resend** (`RESEND_API_KEY`) | Invitar por email a gente sin cuenta | La invitación se crea, pero nadie recibe aviso (queda un `warn` en el log) |
 | **VAPID** (`VAPID_*`) | Notificaciones push al móvil | Solo campanita dentro de la app |
 
-> ⚠️ `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` y `AI_INTEGRATIONS_ANTHROPIC_API_KEY`
-> se validan al importar el módulo, así que **el servidor no arranca sin ellas**.
-> En Replit las provisiona la integración; fuera de Replit hay que ponerlas a mano.
+### El Calm Corner sin IA
+
+Cuando la integración de Anthropic no está disponible — o la llamada falla —, el
+endpoint `/api/calm/poem` sirve un poema del repertorio local
+(`artifacts/api-server/src/lib/poems.ts`): hay versos propios para cada tipo de
+lloro y un cierre según la intensidad. La respuesta incluye `generatedByAi`
+para distinguir un caso del otro. La experiencia (respiración, poema, mensaje de
+apoyo) es idéntica; solo cambia quién escribe los versos.
 
 ### Generar las claves de notificaciones push
 

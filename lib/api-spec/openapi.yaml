@@ -1493,6 +1493,9 @@ components:
           type: string
         supportMessage:
           type: ["string", "null"]
+        generatedByAi:
+          type: boolean
+          description: false cuando el poema viene del repertorio local en vez de la IA
 
     GroupItem:
       type: object
