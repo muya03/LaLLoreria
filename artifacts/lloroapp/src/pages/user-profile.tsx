@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { useGetUserProfile, useGetStatsOverview, useListCries, useGetGamificationSummary } from "@workspace/api-client-react";
 import { Heatmap } from "@/components/heatmap";
 import { DehydrationCard, FeaturedBadgeChips } from "@/components/gamification";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -58,29 +57,27 @@ export function UserProfilePage() {
       {/* Nivel de deshidratación y rachas */}
       {userId && <DehydrationCard userId={parseInt(userId)} />}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card p-4 rounded-2xl border shadow-sm text-center">
-          <p className="text-sm text-muted-foreground mb-1">Total lloros</p>
-          <p className="text-2xl font-bold text-primary">{stats?.totalCries || 0}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="glass p-4 rounded-2xl text-center">
+          <p className="text-xs text-muted-foreground mb-1">Total lloros</p>
+          <p className="text-2xl font-black text-primary">{stats?.totalCries || 0}</p>
         </div>
-        <div className="bg-card p-4 rounded-2xl border shadow-sm text-center">
-          <p className="text-sm text-muted-foreground mb-1">Este mes</p>
-          <p className="text-2xl font-bold text-secondary-foreground">{stats?.thisMonth || 0}</p>
+        <div className="glass p-4 rounded-2xl text-center">
+          <p className="text-xs text-muted-foreground mb-1">Este mes</p>
+          <p className="text-2xl font-black text-secondary-foreground">{stats?.thisMonth || 0}</p>
         </div>
-        <div className="bg-card p-4 rounded-2xl border shadow-sm text-center col-span-2">
-          <p className="text-sm text-muted-foreground mb-1">Emoción frecuente</p>
-          <p className="text-xl font-bold text-accent-foreground">{stats?.topCryType || "N/A"}</p>
+        <div className="glass p-4 rounded-2xl text-center col-span-2">
+          <p className="text-xs text-muted-foreground mb-1">Emoción frecuente</p>
+          <p className="text-xl font-black text-accent-foreground">{stats?.topCryType || "N/A"}</p>
         </div>
       </div>
 
-      <Card className="rounded-3xl border-border/50 shadow-sm overflow-hidden">
-        <CardHeader>
-          <CardTitle className="font-heading text-lg">El año de {user.name.split(" ")[0]}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="glass rounded-3xl overflow-hidden">
+        <div className="p-5">
+          <h2 className="font-heading text-lg font-bold mb-3">El año de {user.name.split(" ")[0]}</h2>
           <Heatmap userId={userId} />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Cry list */}
       <div className="space-y-3">
@@ -90,15 +87,15 @@ export function UserProfilePage() {
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
           </div>
         ) : !cries?.length ? (
-          <div className="text-center py-10 bg-card rounded-2xl border border-dashed">
-            <Droplet className="w-7 h-7 text-muted mx-auto mb-2" />
+          <div className="text-center py-10 glass rounded-2xl border border-dashed border-border/50">
+            <Droplet className="w-7 h-7 text-primary/30 mx-auto mb-2" />
             <p className="text-sm text-muted-foreground">Aún sin registros.</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {cries.map(cry => (
               <Link key={cry.id} href={`/cry/${cry.id}`}>
-                <div className="bg-card p-4 rounded-2xl shadow-sm border border-border/50 flex items-center gap-3 hover:border-primary/30 hover:bg-primary/5 transition-colors cursor-pointer">
+                <div className="glass p-4 rounded-2xl flex items-center gap-3 hover:bg-white/20 transition-all active:scale-[0.99] cursor-pointer">
                   <span className="text-2xl shrink-0">{INTENSITY_EMOJI[cry.intensity] ?? "😭"}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">

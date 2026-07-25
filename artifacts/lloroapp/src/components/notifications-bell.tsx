@@ -30,6 +30,12 @@ function notificationText(type: string, actor: string, meta: Record<string, unkn
       return { icon: "📷", text: `${actor} ha añadido una foto a vuestro lloro compartido` };
     case "collaborator_photo_added":
       return { icon: "📷", text: `${actor} ha añadido su foto a vuestro lloro compartido` };
+    case "collab_invited":
+      return { icon: "👥", text: `${actor} te ha invitado a un lloro colaborativo${meta.hasPhoto ? " (con foto)" : ""} — añade tu perspectiva` };
+    case "collab_responded":
+      return { icon: "💜", text: `${actor} ha respondido a tu lloro compartido${meta.hasPhoto ? " y ha añadido su foto" : ""}` };
+    case "group_invite":
+      return { icon: "💌", text: `${actor} te ha invitado al grupo «${String(meta.groupName ?? "un grupo")}»` };
     case "badge_unlocked":
       return {
         icon: String(meta.badgeEmoji ?? "🏅"),
@@ -70,9 +76,10 @@ export function NotificationsBell() {
     }
   };
 
-  const handleClickNotification = (cryId: number | null | undefined) => {
+  const handleClickNotification = (n: { type: string; cryId?: number | null }) => {
     setOpen(false);
-    if (cryId != null) setLocation(`/cry/${cryId}`);
+    if (n.type === "group_invite") { setLocation("/group"); return; }
+    if (n.cryId != null) setLocation(`/cry/${n.cryId}`);
   };
 
   return (
@@ -91,7 +98,7 @@ export function NotificationsBell() {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={8} className="w-80 p-0 rounded-2xl glass-strong border-border/40 overflow-hidden">
+      <PopoverContent align="end" sideOffset={8} className="w-[min(20rem,calc(100vw-1.5rem))] p-0 rounded-2xl glass-strong border-border/40 overflow-hidden">
         <div className="px-4 py-3 border-b border-border/30">
           <p className="text-sm font-heading font-bold">Notificaciones</p>
         </div>
@@ -111,7 +118,7 @@ export function NotificationsBell() {
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => handleClickNotification(n.cryId)}
+                  onClick={() => handleClickNotification(n)}
                   className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-white/15 transition-colors ${isUnread ? "bg-primary/5" : ""}`}
                 >
                   {n.actorImageUrl ? (

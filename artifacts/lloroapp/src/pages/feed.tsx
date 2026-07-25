@@ -154,7 +154,7 @@ function ReactionBar({ item }: { item: FeedItem }) {
               {premiumCount > 0 && <span>{premiumCount}</span>}
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" sideOffset={6} className="w-64 p-2 rounded-2xl glass-strong border-border/40">
+          <PopoverContent align="start" sideOffset={6} className="w-[min(16rem,calc(100vw-1.5rem))] p-2 rounded-2xl glass-strong border-border/40">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-2 pt-1 pb-2">
               Para lloros de proporciones épicas
             </p>

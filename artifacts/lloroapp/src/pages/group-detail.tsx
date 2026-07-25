@@ -214,7 +214,7 @@ function MembersTab({
           const isMe = m.userId === myUserId;
           const memberInitials = (m.userName ?? "?").substring(0, 2).toUpperCase();
           return (
-            <div key={m.id} className="bg-card border border-border/40 rounded-2xl p-3 flex items-center gap-3">
+            <div key={m.id} className="glass rounded-2xl p-3 flex items-center gap-3">
               <Avatar className="w-10 h-10">
                 <AvatarImage src={m.userImageUrl ?? undefined} className="object-cover" />
                 <AvatarFallback className="bg-primary/10 text-primary text-sm">{memberInitials}</AvatarFallback>

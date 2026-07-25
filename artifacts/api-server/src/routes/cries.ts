@@ -3,7 +3,7 @@ import { getAuth } from "@clerk/express";
 import { db, criesTable, usersTable, notificationsTable, cryMysteriesTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { CreateCryBody, UpdateCryBody } from "@workspace/api-zod";
-import { computeTearMl, addGotas, addGotasOnce, madridDayKey, GOTA_REWARDS } from "../lib/gamification";
+import { computeTearMl, addGotas, addGotasOnce, madridDayKey, safeNotify, GOTA_REWARDS } from "../lib/gamification";
 import { awardBadges } from "../lib/badges";
 import { buildMysteryView } from "./mysteries";
 
@@ -150,8 +150,16 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       tearMl: computeTearMl(intensity, durationMinutes),
     }).returning();
 
-    if (collaboratorUserId && photoPath) {
-      await notifyPhotoAdded({ recipientId: collaboratorUserId, actorId: dbUser.id, type: "cry_photo_added", cryId: inserted[0].id, log: req.log });
+    if (collaboratorUserId) {
+      // Aviso de invitación al lloro colaborativo (incluye si ya lleva foto)
+      await safeNotify({
+        userId: collaboratorUserId,
+        actorUserId: dbUser.id,
+        type: "collab_invited",
+        cryId: inserted[0].id,
+        meta: { hasPhoto: !!photoPath },
+        log: req.log,
+      });
     }
 
     // Gamificación: gotas por registrar (+bono diario y foto) e insignias
@@ -250,7 +258,17 @@ router.patch("/:id/collaborator", requireAuth, async (req: any, res): Promise<vo
 
     const updated = await db.update(criesTable).set(updates).where(eq(criesTable.id, id)).returning();
 
-    if (typeof collabPhoto === "string" && collabPhoto && collabPhoto !== cry[0].collaboratorPhotoPath) {
+    const isFirstResponse = cry[0].collaboratorRespondedAt == null;
+    if (isFirstResponse) {
+      await safeNotify({
+        userId: cry[0].userId,
+        actorUserId: dbUser.id,
+        type: "collab_responded",
+        cryId: id,
+        meta: { hasPhoto: typeof collabPhoto === "string" && !!collabPhoto },
+        log: req.log,
+      });
+    } else if (typeof collabPhoto === "string" && collabPhoto && collabPhoto !== cry[0].collaboratorPhotoPath) {
       await notifyPhotoAdded({ recipientId: cry[0].userId, actorId: dbUser.id, type: "collaborator_photo_added", cryId: id, log: req.log });
     }
 

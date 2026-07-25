@@ -3,6 +3,7 @@ import { getAuth } from "@clerk/express";
 import { db, usersTable, groupsTable, groupMembersTable, groupInvitationsTable, groupMessagesTable } from "@workspace/db";
 import { eq, and, inArray, desc, sql } from "drizzle-orm";
 import crypto from "crypto";
+import { safeNotify } from "../lib/gamification";
 
 const router = Router();
 
@@ -249,6 +250,18 @@ router.post("/:id/invite", requireAuth, async (req: any, res): Promise<void> => 
       token,
       status: "pending",
     }).returning();
+
+    // Si el invitado ya tiene cuenta, avisarle también por la campanita
+    if (inviteeUserId !== null) {
+      const [g] = await db.select({ name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.id, groupId)).limit(1);
+      await safeNotify({
+        userId: inviteeUserId,
+        actorUserId: user.id,
+        type: "group_invite",
+        meta: { groupId, groupName: g?.name ?? "un grupo" },
+        log: req.log,
+      });
+    }
 
     res.status(201).json(invite);
   } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
