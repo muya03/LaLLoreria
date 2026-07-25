@@ -10,7 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette, Smartphone } from "lucide-react";
+import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette, Smartphone, Bell } from "lucide-react";
+import { PushSettings } from "@/components/push-settings";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PWAInstallGuide } from "@/components/pwa-install-guide";
 import { ImageCropModal } from "@/components/image-crop-modal";
@@ -395,6 +396,17 @@ export function ProfilePage() {
 
         {/* Monedero de gotas */}
         <GotasCard />
+
+        {/* Notificaciones push */}
+        <div className="glass rounded-3xl overflow-hidden">
+          <div className="px-5 pt-5 pb-2 flex items-center gap-2">
+            <Bell className="w-4 h-4 text-primary shrink-0" />
+            <h2 className="text-sm font-bold">Notificaciones en el móvil</h2>
+          </div>
+          <div className="px-5 pb-5">
+            <PushSettings />
+          </div>
+        </div>
 
         {/* PWA install guide */}
         <div className="glass rounded-3xl overflow-hidden">

@@ -40,7 +40,9 @@
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
 | 📸 Foto de perfil | Subida de foto directamente desde el perfil, sincronizada con Clerk |
 | 📷 Foto del lloro | Cada lloro puede llevar una foto del momento (cámara o galería); en lloros colaborativos el colaborador puede añadir la suya al responder |
-| 🔔 Notificaciones | Campanita in-app: fotos compartidas, reacciones, insignias y misterios |
+| 🔔 Notificaciones | Campanita in-app: invitaciones, fotos compartidas, reacciones, insignias y misterios |
+| 📲 Push al móvil | Web Push con service worker: te avisa aunque tengas la app cerrada |
+| ✉️ Invitaciones por correo | Si invitas a alguien sin cuenta, recibe un email para unirse |
 | 🏅 El Arte de Llorar | 100 insignias literarias desbloqueables; elige 3 para lucirlas junto a tu avatar en los grupos |
 | 🧪 Niveles de deshidratación | XP en mililitros de lágrimas: de Llorica Amateur a Diluvio Universal |
 | 🌵🌧️ Rachas bipolares | Premia la Sequía (días sin llorar) y la Temporada de Monzones (días llorando) |
@@ -284,6 +286,20 @@ CREATE TABLE notifications (
 );
 ```
 
+### Tabla `push_subscriptions`
+
+```sql
+CREATE TABLE push_subscriptions (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL,
+  endpoint   TEXT NOT NULL UNIQUE,  -- endpoint del navegador
+  p256dh     TEXT NOT NULL,         -- claves de cifrado Web Push
+  auth       TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
 ### Tablas de gamificación
 
 ```sql
@@ -334,6 +350,11 @@ pnpm --filter @workspace/db run push
 
 Todos los endpoints están bajo el prefijo `/api`.
 
+> 🔒 **La Llorería es privada.** Salvo `/api/healthz` y `/api/push/public-key`, todos los
+> endpoints exigen sesión de Clerk — incluidas las fotos servidas desde
+> `/api/storage/objects/*`. La columna "Auth" marca además qué endpoints
+> comprueban propiedad o pertenencia al grupo por encima de la sesión.
+
 | Método | Endpoint | Auth | Descripción |
 |---|---|---|---|
 | GET | `/api/healthz` | — | Verificación de estado del servidor |
@@ -352,6 +373,10 @@ Todos los endpoints están bajo el prefijo `/api`.
 | GET | `/api/storage/objects/*` | — | Servir fotos subidas desde object storage |
 | GET | `/api/notifications` | ✅ | Mis notificaciones (más recientes primero) |
 | POST | `/api/notifications/mark-read` | ✅ | Marcar todas mis notificaciones como leídas |
+| GET | `/api/push/public-key` | — | Clave pública VAPID para suscribirse a las push |
+| POST | `/api/push/subscribe` | ✅ | Registrar este dispositivo para notificaciones push |
+| POST | `/api/push/unsubscribe` | ✅ | Dar de baja este dispositivo |
+| POST | `/api/push/test` | ✅ | Enviarme una notificación de prueba |
 | GET | `/api/gamification/summary` | — | Nivel, ml, rachas e insignias destacadas de un usuario |
 | GET | `/api/gamification/badges` | — | Catálogo de 100 insignias con estado de desbloqueo |
 | PUT | `/api/gamification/featured-badges` | ✅ | Elegir hasta 3 insignias para mostrar junto al avatar |
@@ -371,6 +396,59 @@ Todos los endpoints están bajo el prefijo `/api`.
 | GET | `/api/stats/wrapped` | — | Resumen anual Cry Wrapped |
 | GET | `/api/stats/overview` | — | Estadísticas generales |
 | POST | `/api/calm/poem` | — | Generar poema Lorca con IA |
+
+---
+
+## Servicios de terceros y tareas de mantenimiento
+
+Todo lo que sigue es **opcional y degrada con elegancia**: si no configuras un
+servicio, la funcionalidad asociada se desactiva sola sin romper el resto.
+
+| Servicio | Para qué | Sin configurar |
+|---|---|---|
+| **Clerk** | Autenticación (obligatorio) | La app no arranca |
+| **PostgreSQL** | Datos (obligatorio) | La app no arranca |
+| **Anthropic** | Poemas del Calm Corner (obligatorio hoy) | El servidor no arranca — ver aviso abajo |
+| **S3 / R2** (`S3_BUCKET`) | Fotos fuera de Replit | Usa el object storage de Replit |
+| **Resend** (`RESEND_API_KEY`) | Invitar por email a gente sin cuenta | La invitación se crea, pero nadie recibe aviso (queda un `warn` en el log) |
+| **VAPID** (`VAPID_*`) | Notificaciones push al móvil | Solo campanita dentro de la app |
+
+> ⚠️ `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` y `AI_INTEGRATIONS_ANTHROPIC_API_KEY`
+> se validan al importar el módulo, así que **el servidor no arranca sin ellas**.
+> En Replit las provisiona la integración; fuera de Replit hay que ponerlas a mano.
+
+### Generar las claves de notificaciones push
+
+```bash
+npx web-push generate-vapid-keys
+# copia la pública y la privada a VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+```
+
+Después, cada usuario activa las notificaciones desde **Perfil → Notificaciones
+en el móvil**. En iPhone hay que añadir antes la app a la pantalla de inicio
+(iOS solo permite push en apps instaladas).
+
+### Tests
+
+```bash
+pnpm run test                                 # todo el monorepo
+pnpm --filter @workspace/api-server run test  # solo el servidor
+```
+
+Cubren la lógica pura de la gamificación: la fórmula de mililitros, los umbrales
+de nivel, las rachas bipolares y el catálogo de insignias (que ninguna se regale
+al registrarse y que todas sean alcanzables).
+
+### Rellenar los mililitros de lloros antiguos
+
+La columna `tear_ml` llegó con la gamificación, así que los lloros anteriores no
+cuentan para el nivel hasta que se editan. Para calcularlos todos de golpe:
+
+```bash
+pnpm --filter @workspace/scripts run backfill:tear-ml -- --dry   # simular
+pnpm --filter @workspace/scripts run backfill:tear-ml            # aplicar
+pnpm --filter @workspace/scripts run backfill:tear-ml -- --all   # recalcular todos
+```
 
 ---
 

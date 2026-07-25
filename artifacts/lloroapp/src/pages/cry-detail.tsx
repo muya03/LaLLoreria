@@ -327,6 +327,8 @@ export function CryDetailPage() {
                         <img
                           src={`/api/storage${ownerPhoto}`}
                           alt={`Foto de ${cry.userName}`}
+                          loading="lazy"
+                          decoding="async"
                           className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
                         />
                         {isCollaborative && (
@@ -339,6 +341,8 @@ export function CryDetailPage() {
                         <img
                           src={`/api/storage${collabPhoto}`}
                           alt={`Foto de ${cu?.name ?? "colaborador"}`}
+                          loading="lazy"
+                          decoding="async"
                           className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
                         />
                         <figcaption className="text-xs text-muted-foreground text-center font-medium">{cu?.name ?? "Colaborador"}</figcaption>

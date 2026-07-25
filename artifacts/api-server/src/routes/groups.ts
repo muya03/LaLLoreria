@@ -4,6 +4,7 @@ import { db, usersTable, groupsTable, groupMembersTable, groupInvitationsTable, 
 import { eq, and, inArray, desc, sql } from "drizzle-orm";
 import crypto from "crypto";
 import { safeNotify } from "../lib/gamification";
+import { sendEmail, groupInviteEmail, isEmailConfigured } from "../lib/email";
 
 const router = Router();
 
@@ -251,19 +252,28 @@ router.post("/:id/invite", requireAuth, async (req: any, res): Promise<void> => 
       status: "pending",
     }).returning();
 
-    // Si el invitado ya tiene cuenta, avisarle también por la campanita
+    const [g] = await db.select({ name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.id, groupId)).limit(1);
+    const groupName = g?.name ?? "un grupo";
+
     if (inviteeUserId !== null) {
-      const [g] = await db.select({ name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.id, groupId)).limit(1);
+      // Ya tiene cuenta: campanita + push
       await safeNotify({
         userId: inviteeUserId,
         actorUserId: user.id,
         type: "group_invite",
-        meta: { groupId, groupName: g?.name ?? "un grupo" },
+        meta: { groupId, groupName },
         log: req.log,
       });
+    } else if (inviteeEmail) {
+      // Sin cuenta: el correo es la única forma de que se entere
+      const tpl = groupInviteEmail({ groupName, inviterName: user.name, token });
+      const sent = await sendEmail({ to: inviteeEmail, ...tpl, log: req.log });
+      if (!sent) {
+        req.log.warn({ inviteeEmail }, "Group invitation created but no email was delivered");
+      }
     }
 
-    res.status(201).json(invite);
+    res.status(201).json({ ...invite, emailSent: inviteeUserId === null && !!inviteeEmail && isEmailConfigured() });
   } catch (err) { req.log.error(err); res.status(500).json({ error: "Internal server error" }); }
 });
 

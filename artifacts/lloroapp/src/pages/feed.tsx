@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -234,6 +234,8 @@ function FeedCard({ item }: { item: FeedItem }) {
                 <img
                   src={`/api/storage${item.photoPath}`}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="mt-2.5 w-full max-h-72 object-cover rounded-2xl"
                 />
               )}
@@ -262,11 +264,39 @@ function FeedCard({ item }: { item: FeedItem }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
 export function FeedPage() {
-  const { data: items, isLoading } = useGetFeed(undefined, {
-    query: { queryKey: getGetFeedQueryKey(), refetchInterval: 45_000 },
-  });
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const { data: items, isLoading, isFetching } = useGetFeed(
+    { limit },
+    {
+      query: {
+        queryKey: getGetFeedQueryKey({ limit }),
+        refetchInterval: 45_000,
+        placeholderData: (prev: FeedItem[] | undefined) => prev,
+      },
+    },
+  );
   const { data: gotas } = useGetGotas();
+
+  // Puede haber más si la última página vino llena
+  const canLoadMore = (items?.length ?? 0) >= limit;
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !canLoadMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) setLimit(l => l + PAGE_SIZE);
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canLoadMore, limit]);
 
   return (
     <div className="max-w-xl mx-auto space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-500">
@@ -297,9 +327,27 @@ export function FeedPage() {
           <p className="text-xs text-muted-foreground/60">Publica la primera gota o registra un lloro para llenarlo.</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {items.map(item => <FeedCard key={`${item.kind}-${item.id}`} item={item} />)}
-        </div>
+        <>
+          <div className="space-y-3">
+            {items.map(item => <FeedCard key={`${item.kind}-${item.id}`} item={item} />)}
+          </div>
+
+          {canLoadMore && (
+            <div ref={sentinelRef} className="flex justify-center py-6">
+              {isFetching
+                ? <Loader2 className="w-5 h-5 animate-spin text-primary/60" />
+                : (
+                  <button
+                    type="button"
+                    onClick={() => setLimit(l => l + PAGE_SIZE)}
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Ver más gotas
+                  </button>
+                )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

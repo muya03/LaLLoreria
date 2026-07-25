@@ -57,6 +57,19 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Separa las librerías pesadas para que no lastren la primera carga y se
+    // cacheen por separado entre despliegues.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom", "wouter"],
+          clerk: ["@clerk/react"],
+          leaflet: ["leaflet", "react-leaflet"],
+          charts: ["recharts"],
+          motion: ["framer-motion"],
+        },
+      },
+    },
   },
   server: {
     port,
