@@ -8,6 +8,7 @@ import statsRouter from "./stats";
 import calmRouter from "./calm";
 import groupsRouter from "./groups";
 import invitationsRouter from "./invitations";
+import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use("/stats", statsRouter);
 router.use("/calm", calmRouter);
 router.use("/groups", groupsRouter);
 router.use("/invitations", invitationsRouter);
+router.use("/notifications", notificationsRouter);
 
 export default router;

@@ -37,6 +37,8 @@ export * from './invitationItem';
 export * from './inviteInput';
 export * from './inviteToGroup201';
 export * from './listCriesParams';
+export * from './markNotificationsRead200';
+export * from './notification';
 export * from './poemRequest';
 export * from './poemResponse';
 export * from './removeGroupMember200';

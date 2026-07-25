@@ -40,6 +40,7 @@
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
 | 📸 Foto de perfil | Subida de foto directamente desde el perfil, sincronizada con Clerk |
 | 📷 Foto del lloro | Cada lloro puede llevar una foto del momento (cámara o galería); en lloros colaborativos el colaborador puede añadir la suya al responder |
+| 🔔 Notificaciones | Campanita in-app que avisa cuando alguien añade una foto a un lloro compartido contigo |
 
 ---
 
@@ -259,6 +260,20 @@ CREATE TABLE cries (
 );
 ```
 
+### Tabla `notifications`
+
+```sql
+CREATE TABLE notifications (
+  id             SERIAL PRIMARY KEY,
+  user_id        INTEGER NOT NULL,  -- Destinatario
+  actor_user_id  INTEGER,           -- Quién generó la notificación
+  type           TEXT NOT NULL,     -- cry_photo_added | collaborator_photo_added
+  cry_id         INTEGER,           -- Lloro relacionado
+  read_at        TIMESTAMPTZ,       -- NULL = sin leer
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
 ### Tipos de lloro predefinidos
 - Tristeza
 - Estrés
@@ -300,6 +315,8 @@ Todos los endpoints están bajo el prefijo `/api`.
 | DELETE | `/api/cries/:id` | ✅ | Eliminar un lloro propio |
 | POST | `/api/storage/uploads/request-url` | — | Obtener URL prefirmada para subir una foto |
 | GET | `/api/storage/objects/*` | — | Servir fotos subidas desde object storage |
+| GET | `/api/notifications` | ✅ | Mis notificaciones (más recientes primero) |
+| POST | `/api/notifications/mark-read` | ✅ | Marcar todas mis notificaciones como leídas |
 | GET | `/api/stats/heatmap` | — | Datos de mapa de calor por día |
 | GET | `/api/stats/trends` | — | Análisis de tendencias |
 | GET | `/api/stats/wrapped` | — | Resumen anual Cry Wrapped |

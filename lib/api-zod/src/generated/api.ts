@@ -906,6 +906,31 @@ export const DeclineInvitationResponse = zod.object({
 
 
 /**
+ * @summary List notifications for the authenticated user
+ */
+export const ListNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number().describe('Recipient user id'),
+  "actorUserId": zod.number().nullish().describe('User who triggered the notification'),
+  "actorName": zod.string().nullish(),
+  "actorImageUrl": zod.string().nullish(),
+  "type": zod.string().describe('cry_photo_added | collaborator_photo_added'),
+  "cryId": zod.number().nullish(),
+  "readAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem)
+
+
+/**
+ * @summary Mark all my notifications as read
+ */
+export const MarkNotificationsReadResponse = zod.object({
+  "ok": zod.boolean().optional()
+})
+
+
+/**
  * @summary Request a presigned URL for uploading a file to object storage
  */
 export const RequestUploadUrlBody = zod.object({

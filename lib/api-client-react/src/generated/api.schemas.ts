@@ -424,6 +424,28 @@ export interface UpdateMemberRoleInput {
   role: UpdateMemberRoleInputRole;
 }
 
+export interface Notification {
+  id: number;
+  /** Recipient user id */
+  userId: number;
+  /**
+     * User who triggered the notification
+     * @nullable
+     */
+  actorUserId?: number | null;
+  /** @nullable */
+  actorName?: string | null;
+  /** @nullable */
+  actorImageUrl?: string | null;
+  /** cry_photo_added | collaborator_photo_added */
+  type: string;
+  /** @nullable */
+  cryId?: number | null;
+  /** @nullable */
+  readAt?: string | null;
+  createdAt: string;
+}
+
 export interface UploadRequestInput {
   name: string;
   size: number;
@@ -540,6 +562,10 @@ export type AcceptInvitation200 = {
 };
 
 export type DeclineInvitation200 = {
+  ok?: boolean;
+};
+
+export type MarkNotificationsRead200 = {
   ok?: boolean;
 };
 

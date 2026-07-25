@@ -758,6 +758,37 @@ paths:
                   ok:
                     type: boolean
 
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for the authenticated user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/mark-read:
+    post:
+      operationId: markNotificationsRead
+      tags: [notifications]
+      summary: Mark all my notifications as read
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -1319,6 +1350,34 @@ components:
         role:
           type: string
           enum: [admin, member]
+
+    Notification:
+      type: object
+      required: [id, userId, type, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+          description: Recipient user id
+        actorUserId:
+          type: ["integer", "null"]
+          description: User who triggered the notification
+        actorName:
+          type: ["string", "null"]
+        actorImageUrl:
+          type: ["string", "null"]
+        type:
+          type: string
+          description: "cry_photo_added | collaborator_photo_added"
+        cryId:
+          type: ["integer", "null"]
+        readAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
 
     UploadRequestInput:
       type: object
