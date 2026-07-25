@@ -11,13 +11,14 @@ import {
   Leaf,
   Map,
   ChevronLeft,
+  Waves,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/components/notifications-bell";
 
 const NAV_ITEMS = [
   { href: "/dashboard", icon: Home,     label: "Inicio"  },
-  { href: "/stats",     icon: BarChart2, label: "Stats"  },
+  { href: "/feed",      icon: Waves,    label: "Charco"  },
   { href: "/add",       icon: Plus,     label: "Añadir", primary: true },
   { href: "/group",     icon: Users,    label: "Grupo"   },
   { href: "/profile",   icon: UserIcon, label: "Perfil"  },
@@ -67,6 +68,7 @@ function getRouteMeta(location: string): RouteMeta {
   if (/^\/user\/.+/.test(location))    return { title: "Perfil", hasBack: true };
   if (location === "/wrapped")         return { title: "Tu Wrapped", hasBack: true };
   if (location === "/stats")           return { title: "Estadísticas", hasBack: false };
+  if (location === "/feed")            return { title: "El Rincón del Charco", hasBack: false };
   if (location === "/add")             return { title: "Nuevo lloro", hasBack: false };
   if (location === "/group")           return { title: "Grupos", hasBack: false };
   if (location === "/profile")         return { title: "Perfil", hasBack: false };
@@ -174,6 +176,7 @@ function Sidebar() {
   const sideItems = [
     { href: "/dashboard", icon: Home,     label: "Inicio"       },
     { href: "/add",       icon: Plus,     label: "Nuevo lloro", primary: true },
+    { href: "/feed",      icon: Waves,    label: "El Charco"    },
     { href: "/stats",     icon: BarChart2, label: "Mis stats"   },
     { href: "/map",       icon: Map,      label: "Mapa"         },
     { href: "/group",     icon: Users,    label: "El grupo"     },

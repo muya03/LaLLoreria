@@ -312,6 +312,8 @@ export interface PoemResponse {
   breathingGuide: string;
   /** @nullable */
   supportMessage?: string | null;
+  /** false cuando el poema viene del repertorio local en vez de la IA */
+  generatedByAi?: boolean;
 }
 
 export interface GroupItem {
@@ -437,13 +439,258 @@ export interface Notification {
   actorName?: string | null;
   /** @nullable */
   actorImageUrl?: string | null;
-  /** cry_photo_added | collaborator_photo_added */
+  /** cry_photo_added | collaborator_photo_added | badge_unlocked | reaction_received | mystery_guessed */
   type: string;
   /** @nullable */
   cryId?: number | null;
+  /**
+     * JSON string with extra data (badge name, reaction kind…)
+     * @nullable
+     */
+  meta?: string | null;
   /** @nullable */
   readAt?: string | null;
   createdAt: string;
+}
+
+export type GamificationSummaryLevel = {
+  index: number;
+  name: string;
+  emoji: string;
+  minMl: number;
+  /** @nullable */
+  nextName?: string | null;
+  /** @nullable */
+  nextMinMl?: number | null;
+  /** 0..1 progress toward the next level */
+  progress?: number;
+};
+
+export type GamificationSummaryStreaks = {
+  dryCurrent: number;
+  dryBest: number;
+  monsoonCurrent: number;
+  monsoonBest: number;
+};
+
+export interface FeaturedBadge {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
+export interface GamificationSummary {
+  userId: number;
+  /** Total fictional tear milliliters (XP) */
+  totalMl: number;
+  level: GamificationSummaryLevel;
+  streaks: GamificationSummaryStreaks;
+  badgesUnlocked: number;
+  badgesTotal: number;
+  featuredBadges: FeaturedBadge[];
+  /**
+     * Gota balance, only present when asking about yourself
+     * @nullable
+     */
+  gotas?: number | null;
+}
+
+export interface GameBadge {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  category: string;
+  /** @nullable */
+  unlockedAt?: string | null;
+}
+
+export interface FeaturedBadgesEntry {
+  userId: number;
+  badges: FeaturedBadge[];
+}
+
+export type GotasInfoTransactionsItem = {
+  id: number;
+  amount: number;
+  reason: string;
+  createdAt: string;
+};
+
+export interface GotasInfo {
+  balance: number;
+  transactions: GotasInfoTransactionsItem[];
+}
+
+export type ShopInfoItemsItem = {
+  key: string;
+  name: string;
+  emoji: string;
+  cost: number;
+  owned: boolean;
+};
+
+export interface ShopInfo {
+  balance: number;
+  items: ShopInfoItemsItem[];
+}
+
+export type FeedItemKind = typeof FeedItemKind[keyof typeof FeedItemKind];
+
+
+export const FeedItemKind = {
+  cry: 'cry',
+  drop: 'drop',
+} as const;
+
+/**
+ * Reaction kind → count
+ */
+export type FeedItemReactions = {[key: string]: number};
+
+export type FeedItemMystery = {
+  id?: number;
+  totalGuesses?: number;
+  iGuessed?: boolean;
+  isMine?: boolean;
+} | null;
+
+export interface FeedItem {
+  kind: FeedItemKind;
+  id: number;
+  userId: number;
+  userName: string;
+  /** @nullable */
+  userHandle?: string | null;
+  /** @nullable */
+  userImageUrl?: string | null;
+  createdAt: string;
+  /**
+     * Drop text (drops only)
+     * @nullable
+     */
+  content?: string | null;
+  /** @nullable */
+  intensity?: number | null;
+  /** @nullable */
+  cryType?: string | null;
+  /** @nullable */
+  reason?: string | null;
+  /** @nullable */
+  photoPath?: string | null;
+  /** @nullable */
+  occurredAt?: string | null;
+  /** @nullable */
+  tearMl?: number | null;
+  /** @nullable */
+  collaboratorUserId?: number | null;
+  /** Reaction kind → count */
+  reactions: FeedItemReactions;
+  myReactions: string[];
+  mystery?: FeedItemMystery;
+}
+
+export interface ReactionResult {
+  ok: boolean;
+  /** Whether the reaction is present after the call (toggles) */
+  active: boolean;
+  /**
+     * New gota balance (present for premium reactions)
+     * @nullable
+     */
+  balance?: number | null;
+}
+
+export type MysteryViewOptionsItem = {
+  index: number;
+  text: string;
+};
+
+export type MysteryViewGuessesItem = {
+  userId: number;
+  userName: string;
+  isCorrect: boolean;
+};
+
+export interface MysteryView {
+  id: number;
+  cryId: number;
+  isMine: boolean;
+  clues: string[];
+  options: MysteryViewOptionsItem[];
+  /** @nullable */
+  myGuessIndex?: number | null;
+  /**
+     * Only revealed to the owner or after guessing
+     * @nullable
+     */
+  correctIndex?: number | null;
+  totalGuesses: number;
+  correctGuesses: number;
+  guesses?: MysteryViewGuessesItem[];
+}
+
+export interface TearMapPoint {
+  lat: number;
+  lng: number;
+  count: number;
+  lastAt: string;
+}
+
+export interface SetFeaturedBadgesInput {
+  /** @maxItems 3 */
+  badgeIds: string[];
+}
+
+export interface PurchaseShopInput {
+  itemKey: string;
+}
+
+export interface CreateDropInput {
+  /** @maxLength 280 */
+  content: string;
+}
+
+export type SendReactionInputTargetType = typeof SendReactionInputTargetType[keyof typeof SendReactionInputTargetType];
+
+
+export const SendReactionInputTargetType = {
+  cry: 'cry',
+  drop: 'drop',
+} as const;
+
+export type SendReactionInputKind = typeof SendReactionInputKind[keyof typeof SendReactionInputKind];
+
+
+export const SendReactionInputKind = {
+  panuelo: 'panuelo',
+  abrazo: 'abrazo',
+  yotambien: 'yotambien',
+  panuelo_seda: 'panuelo_seda',
+  panuelo_oro: 'panuelo_oro',
+} as const;
+
+export interface SendReactionInput {
+  targetType: SendReactionInputTargetType;
+  targetId: number;
+  kind: SendReactionInputKind;
+}
+
+export interface CreateMysteryInput {
+  /**
+     * @minItems 3
+     * @maxItems 3
+     */
+  clues: string[];
+  /**
+     * @minItems 2
+     * @maxItems 4
+     */
+  decoys: string[];
+}
+
+export interface MysteryGuessInput {
+  optionIndex: number;
 }
 
 export interface UploadRequestInput {
@@ -567,5 +814,42 @@ export type DeclineInvitation200 = {
 
 export type MarkNotificationsRead200 = {
   ok?: boolean;
+};
+
+export type GetGamificationSummaryParams = {
+userId?: number;
+};
+
+export type ListBadgesParams = {
+userId?: number;
+};
+
+export type SetFeaturedBadges200 = {
+  ok?: boolean;
+};
+
+export type GetFeaturedBadgesParams = {
+/**
+ * Comma-separated user ids
+ */
+userIds: string;
+};
+
+export type PurchaseShopItem200 = {
+  ok: boolean;
+  balance: number;
+};
+
+export type GetFeedParams = {
+limit?: number;
+offset?: number;
+};
+
+export type CreateDrop201 = {
+  id?: number;
+};
+
+export type GetTearMapParams = {
+days?: number;
 };
 

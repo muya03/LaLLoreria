@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db, criesTable, usersTable, notificationsTable } from "@workspace/db";
+import { db, criesTable, usersTable, notificationsTable, cryMysteriesTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { CreateCryBody, UpdateCryBody } from "@workspace/api-zod";
+import { computeTearMl, addGotas, addGotasOnce, madridDayKey, safeNotify, GOTA_REWARDS } from "../lib/gamification";
+import { awardBadges } from "../lib/badges";
+import { buildMysteryView } from "./mysteries";
 
 const router = Router();
 
@@ -57,6 +60,7 @@ const CRY_COLS = {
   collaboratorRespondedAt: criesTable.collaboratorRespondedAt,
   photoPath: criesTable.photoPath,
   collaboratorPhotoPath: criesTable.collaboratorPhotoPath,
+  tearMl: criesTable.tearMl,
   createdAt: criesTable.createdAt,
 };
 
@@ -143,10 +147,29 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       relatedCryId,
       collaboratorUserId,
       photoPath: photoPath ?? null,
+      tearMl: computeTearMl(intensity, durationMinutes),
     }).returning();
 
-    if (collaboratorUserId && photoPath) {
-      await notifyPhotoAdded({ recipientId: collaboratorUserId, actorId: dbUser.id, type: "cry_photo_added", cryId: inserted[0].id, log: req.log });
+    if (collaboratorUserId) {
+      // Aviso de invitación al lloro colaborativo (incluye si ya lleva foto)
+      await safeNotify({
+        userId: collaboratorUserId,
+        actorUserId: dbUser.id,
+        type: "collab_invited",
+        cryId: inserted[0].id,
+        meta: { hasPhoto: !!photoPath },
+        log: req.log,
+      });
+    }
+
+    // Gamificación: gotas por registrar (+bono diario y foto) e insignias
+    try {
+      await addGotas(dbUser.id, GOTA_REWARDS.CRY_LOGGED, `lloro:${inserted[0].id}`);
+      await addGotasOnce(dbUser.id, GOTA_REWARDS.FIRST_CRY_OF_DAY_BONUS, `lloro-diario:${madridDayKey(new Date())}`);
+      if (photoPath) await addGotasOnce(dbUser.id, GOTA_REWARDS.PHOTO_ADDED, `foto:cry:${inserted[0].id}`);
+      await awardBadges(dbUser.id, req.log);
+    } catch (err) {
+      req.log.error({ err }, "gamification hooks failed on cry create");
     }
 
     res.status(201).json({ ...inserted[0], userName: dbUser.name });
@@ -235,8 +258,31 @@ router.patch("/:id/collaborator", requireAuth, async (req: any, res): Promise<vo
 
     const updated = await db.update(criesTable).set(updates).where(eq(criesTable.id, id)).returning();
 
-    if (typeof collabPhoto === "string" && collabPhoto && collabPhoto !== cry[0].collaboratorPhotoPath) {
+    const isFirstResponse = cry[0].collaboratorRespondedAt == null;
+    if (isFirstResponse) {
+      await safeNotify({
+        userId: cry[0].userId,
+        actorUserId: dbUser.id,
+        type: "collab_responded",
+        cryId: id,
+        meta: { hasPhoto: typeof collabPhoto === "string" && !!collabPhoto },
+        log: req.log,
+      });
+    } else if (typeof collabPhoto === "string" && collabPhoto && collabPhoto !== cry[0].collaboratorPhotoPath) {
       await notifyPhotoAdded({ recipientId: cry[0].userId, actorId: dbUser.id, type: "collaborator_photo_added", cryId: id, log: req.log });
+    }
+
+    // Gamificación del colaborador: gotas por responder (una vez) y por su foto
+    try {
+      if (cry[0].collaboratorRespondedAt == null) {
+        await addGotasOnce(dbUser.id, GOTA_REWARDS.COLLAB_RESPONSE, `colaboracion:${id}`);
+      }
+      if (typeof collabPhoto === "string" && collabPhoto) {
+        await addGotasOnce(dbUser.id, GOTA_REWARDS.PHOTO_ADDED, `foto:collab:${id}`);
+      }
+      await awardBadges(dbUser.id, req.log);
+    } catch (err) {
+      req.log.error({ err }, "gamification hooks failed on collaborator response");
     }
 
     res.json(updated[0]);
@@ -280,13 +326,109 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     }
     if (d.photoPath !== undefined) updateData.photoPath = d.photoPath;
 
+    // Recalcular los ml con la intensidad/duración finales
+    const nextIntensity = (updateData.intensity ?? existing[0].intensity) as number;
+    const nextDuration = (updateData.durationMinutes !== undefined ? updateData.durationMinutes : existing[0].durationMinutes) as number | null;
+    updateData.tearMl = computeTearMl(nextIntensity, nextDuration);
+
     const updated = await db.update(criesTable).set(updateData).where(eq(criesTable.id, id)).returning();
 
     if (existing[0].collaboratorUserId && typeof d.photoPath === "string" && d.photoPath && d.photoPath !== existing[0].photoPath) {
       await notifyPhotoAdded({ recipientId: existing[0].collaboratorUserId, actorId: dbUser.id, type: "cry_photo_added", cryId: id, log: req.log });
     }
 
+    try {
+      if (typeof d.photoPath === "string" && d.photoPath) {
+        await addGotasOnce(dbUser.id, GOTA_REWARDS.PHOTO_ADDED, `foto:cry:${id}`);
+      }
+      await awardBadges(dbUser.id, req.log);
+    } catch (err) {
+      req.log.error({ err }, "gamification hooks failed on cry update");
+    }
+
     res.json({ ...updated[0], userName: dbUser.name });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/cries/:id/mystery — convertir un lloro en misterio
+router.post("/:id/mystery", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+    const dbUser = await getDbUser(req.clerkUserId);
+    if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
+
+    const [cry] = await db.select().from(criesTable)
+      .where(and(eq(criesTable.id, id), eq(criesTable.userId, dbUser.id))).limit(1);
+    if (!cry) { res.status(404).json({ error: "Cry not found or not yours" }); return; }
+    if (!cry.reason?.trim()) {
+      res.status(400).json({ error: "El lloro necesita un motivo real para crear el misterio" }); return;
+    }
+
+    const clues = Array.isArray(req.body?.clues)
+      ? (req.body.clues as unknown[]).filter((c): c is string => typeof c === "string").map(c => c.trim()).filter(Boolean)
+      : [];
+    const decoys = Array.isArray(req.body?.decoys)
+      ? (req.body.decoys as unknown[]).filter((c): c is string => typeof c === "string").map(c => c.trim()).filter(Boolean)
+      : [];
+    if (clues.length !== 3) { res.status(400).json({ error: "Se necesitan exactamente 3 pistas" }); return; }
+    if (decoys.length < 2 || decoys.length > 4) { res.status(400).json({ error: "Añade entre 2 y 4 motivos impostores" }); return; }
+
+    const existing = await db.select({ id: cryMysteriesTable.id }).from(cryMysteriesTable)
+      .where(eq(cryMysteriesTable.cryId, id)).limit(1);
+    if (existing.length > 0) { res.status(400).json({ error: "Este lloro ya tiene un misterio" }); return; }
+
+    // Barajado determinista al crear: el orden queda fijado en la BD
+    const options = [
+      { text: cry.reason.trim(), isReal: true },
+      ...decoys.map(text => ({ text, isReal: false })),
+    ];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+
+    const [mystery] = await db.insert(cryMysteriesTable).values({
+      cryId: id,
+      userId: dbUser.id,
+      clue1: clues[0],
+      clue2: clues[1],
+      clue3: clues[2],
+      options: JSON.stringify(options),
+    }).returning();
+
+    try {
+      await addGotasOnce(dbUser.id, GOTA_REWARDS.MYSTERY_CREATED, `misterio-creado:${mystery.id}`);
+      await awardBadges(dbUser.id, req.log);
+    } catch (err) {
+      req.log.error({ err }, "gamification hooks failed on mystery create");
+    }
+
+    res.status(201).json(await buildMysteryView(mystery, dbUser.id));
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/cries/:id/mystery
+router.get("/:id/mystery", requireAuth, async (req: any, res): Promise<void> => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+    const dbUser = await getDbUser(req.clerkUserId);
+    if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
+
+    const [mystery] = await db.select().from(cryMysteriesTable)
+      .where(eq(cryMysteriesTable.cryId, id)).limit(1);
+    if (!mystery) { res.status(404).json({ error: "Este lloro no tiene misterio" }); return; }
+
+    res.json(await buildMysteryView(mystery, dbUser.id));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });

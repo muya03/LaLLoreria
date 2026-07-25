@@ -34,13 +34,24 @@
 | 🗓️ Mapa de calor | Vista estilo GitHub con todos los días del año |
 | 📊 Tendencias | Gráficas por día de la semana, hora del día, tipo de lloro y ubicación |
 | 🎬 Cry Wrapped | Resumen anual al estilo Spotify Wrapped con animaciones |
-| 🌿 Calm Corner | Genera un poema reconfortante con IA (Claude / Anthropic) al estilo García Lorca |
+| 🌿 Calm Corner | Respiración guiada y poema reconfortante al estilo García Lorca, generado con IA (Claude / Anthropic) o tomado del repertorio propio si no hay IA |
 | 🆘 Necesito ayuda | Botón especial que aparece al registrar intensidad 10 |
 | 👥 Estadísticas de grupo | Vista compartida con todos los miembros |
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
 | 📸 Foto de perfil | Subida de foto directamente desde el perfil, sincronizada con Clerk |
 | 📷 Foto del lloro | Cada lloro puede llevar una foto del momento (cámara o galería); en lloros colaborativos el colaborador puede añadir la suya al responder |
-| 🔔 Notificaciones | Campanita in-app que avisa cuando alguien añade una foto a un lloro compartido contigo |
+| 🔔 Notificaciones | Campanita in-app: invitaciones, fotos compartidas, reacciones, insignias y misterios |
+| 📲 Push al móvil | Web Push con service worker: te avisa aunque tengas la app cerrada |
+| ✉️ Invitaciones por correo | Si invitas a alguien sin cuenta, recibe un email para unirse |
+| 🏅 El Arte de Llorar | 100 insignias literarias desbloqueables; elige 3 para lucirlas junto a tu avatar en los grupos |
+| 🧪 Niveles de deshidratación | XP en mililitros de lágrimas: de Llorica Amateur a Diluvio Universal |
+| 🌵🌧️ Rachas bipolares | Premia la Sequía (días sin llorar) y la Temporada de Monzones (días llorando) |
+| 🕵️ Modo misterio | Registra un lloro con 3 pistas y motivos impostores; el grupo deduce el real |
+| 🫧 El Rincón del Charco | Feed social con "gotas" (estados) y reacciones: pañuelos, abrazos y "yo también" (+5 ml) |
+| 🗺️ Mapa de Lágrimas | Heatmap anónimo y agregado de zonas calientes de llanto (últimos 30 días) |
+| 💧 Gotas | Moneda virtual: se gana llorando, consolando y jugando; se gasta en temas y pañuelos premium |
+| 🎨 Temas premium | Rojo Pasión, Amarillo Sol y Verde Esperanza, desbloqueables con gotas (150 c/u) |
+| 🎀 Pañuelos premium | Pañuelo de seda (25 💧) y de oro (60 💧) para lloros de proporciones épicas |
 
 ---
 
@@ -256,6 +267,7 @@ CREATE TABLE cries (
   collaborator_responded_at   TIMESTAMPTZ,          -- Cuándo respondió el colaborador
   photo_path                  TEXT,                 -- Ruta en object storage de la foto del dueño
   collaborator_photo_path     TEXT,                 -- Ruta en object storage de la foto del colaborador
+  tear_ml                     DOUBLE PRECISION,     -- Mililitros de lágrimas estimados (XP)
   created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
@@ -273,6 +285,45 @@ CREATE TABLE notifications (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
+
+### Tabla `push_subscriptions`
+
+```sql
+CREATE TABLE push_subscriptions (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL,
+  endpoint   TEXT NOT NULL UNIQUE,  -- endpoint del navegador
+  p256dh     TEXT NOT NULL,         -- claves de cifrado Web Push
+  auth       TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### Tablas de gamificación
+
+```sql
+CREATE TABLE user_badges       (id SERIAL PK, user_id INT, badge_id TEXT, unlocked_at TIMESTAMPTZ, UNIQUE(user_id, badge_id));
+CREATE TABLE drops             (id SERIAL PK, user_id INT, content TEXT, created_at TIMESTAMPTZ);
+CREATE TABLE reactions         (id SERIAL PK, user_id INT, target_type TEXT, target_id INT, kind TEXT, created_at TIMESTAMPTZ, UNIQUE(user_id, target_type, target_id, kind));
+CREATE TABLE gota_transactions (id SERIAL PK, user_id INT, amount INT, reason TEXT, created_at TIMESTAMPTZ);
+CREATE TABLE user_unlocks      (id SERIAL PK, user_id INT, item_key TEXT, created_at TIMESTAMPTZ, UNIQUE(user_id, item_key));
+CREATE TABLE cry_mysteries     (id SERIAL PK, cry_id INT UNIQUE, user_id INT, clue_1..3 TEXT, options TEXT /* JSON */, created_at TIMESTAMPTZ);
+CREATE TABLE mystery_guesses   (id SERIAL PK, mystery_id INT, user_id INT, option_index INT, is_correct BOOL, created_at TIMESTAMPTZ, UNIQUE(mystery_id, user_id));
+-- users añade featured_badges TEXT (JSON con hasta 3 badge ids)
+-- notifications añade meta TEXT (JSON con datos extra)
+```
+
+> El catálogo de las 100 insignias no vive en la BD: está en `artifacts/api-server/src/lib/badges.ts` y se evalúa tras cada acción relevante.
+
+### La fórmula de los mililitros
+
+```
+ml = (0.6 + 0.14 × intensidad) × min(duración_min, 240) + 1.5 × intensidad
+```
+
+- Sin duración indicada se asumen 10 minutos; cada «yo también» recibido suma 5 ml.
+- Niveles: Llorica Amateur (0) → Puchero Tímido (120) → Ojos Vidriosos (350) → Magdalena (800) → Fuente de Suspiros (1.600) → Corazón Roto (3.000) → Valle de Lágrimas (5.500) → Tormenta con Nombre Propio (9.000) → Monzón Emocional (15.000) → Diluvio Universal (25.000 ml).
 
 ### Tipos de lloro predefinidos
 - Tristeza
@@ -299,6 +350,11 @@ pnpm --filter @workspace/db run push
 
 Todos los endpoints están bajo el prefijo `/api`.
 
+> 🔒 **La Llorería es privada.** Salvo `/api/healthz` y `/api/push/public-key`, todos los
+> endpoints exigen sesión de Clerk — incluidas las fotos servidas desde
+> `/api/storage/objects/*`. La columna "Auth" marca además qué endpoints
+> comprueban propiedad o pertenencia al grupo por encima de la sesión.
+
 | Método | Endpoint | Auth | Descripción |
 |---|---|---|---|
 | GET | `/api/healthz` | — | Verificación de estado del servidor |
@@ -317,11 +373,87 @@ Todos los endpoints están bajo el prefijo `/api`.
 | GET | `/api/storage/objects/*` | — | Servir fotos subidas desde object storage |
 | GET | `/api/notifications` | ✅ | Mis notificaciones (más recientes primero) |
 | POST | `/api/notifications/mark-read` | ✅ | Marcar todas mis notificaciones como leídas |
+| GET | `/api/push/public-key` | — | Clave pública VAPID para suscribirse a las push |
+| POST | `/api/push/subscribe` | ✅ | Registrar este dispositivo para notificaciones push |
+| POST | `/api/push/unsubscribe` | ✅ | Dar de baja este dispositivo |
+| POST | `/api/push/test` | ✅ | Enviarme una notificación de prueba |
+| GET | `/api/gamification/summary` | — | Nivel, ml, rachas e insignias destacadas de un usuario |
+| GET | `/api/gamification/badges` | — | Catálogo de 100 insignias con estado de desbloqueo |
+| PUT | `/api/gamification/featured-badges` | ✅ | Elegir hasta 3 insignias para mostrar junto al avatar |
+| GET | `/api/gamification/featured` | — | Insignias destacadas de varios usuarios (userIds=1,2,3) |
+| GET | `/api/gamification/gotas` | ✅ | Saldo de gotas y últimas transacciones |
+| GET | `/api/gamification/shop` | ✅ | Tienda de desbloqueos (temas premium) |
+| POST | `/api/gamification/shop/unlock` | ✅ | Gastar gotas para desbloquear un artículo |
+| GET | `/api/feed` | ✅ | El Rincón del Charco: lloros + gotas con reacciones |
+| POST | `/api/drops` | ✅ | Publicar una "gota" (estado de hasta 280 caracteres) |
+| POST | `/api/reactions` | ✅ | Reaccionar: pañuelo, abrazo, yo también o pañuelo premium |
+| POST | `/api/cries/:id/mystery` | ✅ | Convertir un lloro propio en misterio (3 pistas + impostores) |
+| GET | `/api/cries/:id/mystery` | ✅ | Ver un misterio (la respuesta se oculta hasta adivinar) |
+| POST | `/api/mysteries/:id/guess` | ✅ | Enviar tu deducción a un misterio |
+| GET | `/api/stats/tear-map` | — | Mapa de Lágrimas: zonas calientes anónimas y agregadas |
 | GET | `/api/stats/heatmap` | — | Datos de mapa de calor por día |
 | GET | `/api/stats/trends` | — | Análisis de tendencias |
 | GET | `/api/stats/wrapped` | — | Resumen anual Cry Wrapped |
 | GET | `/api/stats/overview` | — | Estadísticas generales |
 | POST | `/api/calm/poem` | — | Generar poema Lorca con IA |
+
+---
+
+## Servicios de terceros y tareas de mantenimiento
+
+Todo lo que sigue es **opcional y degrada con elegancia**: si no configuras un
+servicio, la funcionalidad asociada se desactiva sola sin romper el resto.
+
+| Servicio | Para qué | Sin configurar |
+|---|---|---|
+| **Clerk** | Autenticación (obligatorio) | La app no arranca |
+| **PostgreSQL** | Datos (obligatorio) | La app no arranca |
+| **Anthropic** (`AI_INTEGRATIONS_ANTHROPIC_*`) | Poemas del Calm Corner | El Calm Corner usa su repertorio propio de poemas lorquianos |
+| **S3 / R2** (`S3_BUCKET`) | Fotos fuera de Replit | Usa el object storage de Replit |
+| **Resend** (`RESEND_API_KEY`) | Invitar por email a gente sin cuenta | La invitación se crea, pero nadie recibe aviso (queda un `warn` en el log) |
+| **VAPID** (`VAPID_*`) | Notificaciones push al móvil | Solo campanita dentro de la app |
+
+### El Calm Corner sin IA
+
+Cuando la integración de Anthropic no está disponible — o la llamada falla —, el
+endpoint `/api/calm/poem` sirve un poema del repertorio local
+(`artifacts/api-server/src/lib/poems.ts`): hay versos propios para cada tipo de
+lloro y un cierre según la intensidad. La respuesta incluye `generatedByAi`
+para distinguir un caso del otro. La experiencia (respiración, poema, mensaje de
+apoyo) es idéntica; solo cambia quién escribe los versos.
+
+### Generar las claves de notificaciones push
+
+```bash
+npx web-push generate-vapid-keys
+# copia la pública y la privada a VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+```
+
+Después, cada usuario activa las notificaciones desde **Perfil → Notificaciones
+en el móvil**. En iPhone hay que añadir antes la app a la pantalla de inicio
+(iOS solo permite push en apps instaladas).
+
+### Tests
+
+```bash
+pnpm run test                                 # todo el monorepo
+pnpm --filter @workspace/api-server run test  # solo el servidor
+```
+
+Cubren la lógica pura de la gamificación: la fórmula de mililitros, los umbrales
+de nivel, las rachas bipolares y el catálogo de insignias (que ninguna se regale
+al registrarse y que todas sean alcanzables).
+
+### Rellenar los mililitros de lloros antiguos
+
+La columna `tear_ml` llegó con la gamificación, así que los lloros anteriores no
+cuentan para el nivel hasta que se editan. Para calcularlos todos de golpe:
+
+```bash
+pnpm --filter @workspace/scripts run backfill:tear-ml -- --dry   # simular
+pnpm --filter @workspace/scripts run backfill:tear-ml            # aplicar
+pnpm --filter @workspace/scripts run backfill:tear-ml -- --all   # recalcular todos
+```
 
 ---
 

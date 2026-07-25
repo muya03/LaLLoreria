@@ -25,17 +25,29 @@ import type {
   CheckGroupSlugParams,
   CheckHandleParams,
   CollaboratorResponseInput,
+  CreateDrop201,
+  CreateDropInput,
   CreateGroupInput,
+  CreateMysteryInput,
   Cry,
   CryInput,
   CryPatch,
   CryType,
   CryTypeInput,
   DeclineInvitation200,
+  FeaturedBadgesEntry,
+  FeedItem,
+  GameBadge,
+  GamificationSummary,
+  GetFeaturedBadgesParams,
+  GetFeedParams,
+  GetGamificationSummaryParams,
   GetHeatmapParams,
   GetStatsOverviewParams,
+  GetTearMapParams,
   GetTrendsParams,
   GetWrappedParams,
+  GotasInfo,
   GroupDetail,
   GroupItem,
   GroupMemberItem,
@@ -46,14 +58,25 @@ import type {
   InvitationItem,
   InviteInput,
   InviteToGroup201,
+  ListBadgesParams,
   ListCriesParams,
   MarkNotificationsRead200,
+  MysteryGuessInput,
+  MysteryView,
   Notification,
   PoemRequest,
   PoemResponse,
+  PurchaseShopInput,
+  PurchaseShopItem200,
+  ReactionResult,
   RemoveGroupMember200,
   SendMessageInput,
+  SendReactionInput,
+  SetFeaturedBadges200,
+  SetFeaturedBadgesInput,
+  ShopInfo,
   StatsOverview,
+  TearMapPoint,
   TrendStats,
   UpdateGroupInput,
   UpdateGroupMemberRole200,
@@ -2880,6 +2903,1079 @@ export const useMarkNotificationsRead = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getMarkNotificationsReadMutationOptions(options));
     }
+
+export const getGetGamificationSummaryUrl = (params?: GetGamificationSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/gamification/summary?${stringifiedParams}` : `/api/gamification/summary`
+}
+
+/**
+ * @summary Level, tear milliliters, streaks and featured badges for a user
+ */
+export const getGamificationSummary = async (params?: GetGamificationSummaryParams, options?: RequestInit): Promise<GamificationSummary> => {
+
+  return customFetch<GamificationSummary>(getGetGamificationSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGamificationSummaryQueryKey = (params?: GetGamificationSummaryParams,) => {
+    return [
+    `/api/gamification/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetGamificationSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getGamificationSummary>>, TError = ErrorType<unknown>>(params?: GetGamificationSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGamificationSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGamificationSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGamificationSummary>>> = ({ signal }) => getGamificationSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGamificationSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGamificationSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getGamificationSummary>>>
+export type GetGamificationSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Level, tear milliliters, streaks and featured badges for a user
+ */
+
+export function useGetGamificationSummary<TData = Awaited<ReturnType<typeof getGamificationSummary>>, TError = ErrorType<unknown>>(
+ params?: GetGamificationSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGamificationSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGamificationSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListBadgesUrl = (params?: ListBadgesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/gamification/badges?${stringifiedParams}` : `/api/gamification/badges`
+}
+
+/**
+ * @summary Full badge catalog with unlock status for a user
+ */
+export const listBadges = async (params?: ListBadgesParams, options?: RequestInit): Promise<GameBadge[]> => {
+
+  return customFetch<GameBadge[]>(getListBadgesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBadgesQueryKey = (params?: ListBadgesParams,) => {
+    return [
+    `/api/gamification/badges`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListBadgesQueryOptions = <TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<unknown>>(params?: ListBadgesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBadgesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBadges>>> = ({ signal }) => listBadges(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBadgesQueryResult = NonNullable<Awaited<ReturnType<typeof listBadges>>>
+export type ListBadgesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Full badge catalog with unlock status for a user
+ */
+
+export function useListBadges<TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<unknown>>(
+ params?: ListBadgesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBadgesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetFeaturedBadgesUrl = () => {
+
+
+
+
+  return `/api/gamification/featured-badges`
+}
+
+/**
+ * @summary Choose up to 3 unlocked badges to show next to your avatar
+ */
+export const setFeaturedBadges = async (setFeaturedBadgesInput: SetFeaturedBadgesInput, options?: RequestInit): Promise<SetFeaturedBadges200> => {
+
+  return customFetch<SetFeaturedBadges200>(getSetFeaturedBadgesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(setFeaturedBadgesInput)
+  }
+);}
+
+
+
+
+export const getSetFeaturedBadgesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFeaturedBadges>>, TError,{data: BodyType<SetFeaturedBadgesInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setFeaturedBadges>>, TError,{data: BodyType<SetFeaturedBadgesInput>}, TContext> => {
+
+const mutationKey = ['setFeaturedBadges'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setFeaturedBadges>>, {data: BodyType<SetFeaturedBadgesInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setFeaturedBadges(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetFeaturedBadgesMutationResult = NonNullable<Awaited<ReturnType<typeof setFeaturedBadges>>>
+    export type SetFeaturedBadgesMutationBody = BodyType<SetFeaturedBadgesInput>
+    export type SetFeaturedBadgesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Choose up to 3 unlocked badges to show next to your avatar
+ */
+export const useSetFeaturedBadges = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFeaturedBadges>>, TError,{data: BodyType<SetFeaturedBadgesInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setFeaturedBadges>>,
+        TError,
+        {data: BodyType<SetFeaturedBadgesInput>},
+        TContext
+      > => {
+      return useMutation(getSetFeaturedBadgesMutationOptions(options));
+    }
+
+export const getGetFeaturedBadgesUrl = (params: GetFeaturedBadgesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/gamification/featured?${stringifiedParams}` : `/api/gamification/featured`
+}
+
+/**
+ * @summary Featured badges for several users at once
+ */
+export const getFeaturedBadges = async (params: GetFeaturedBadgesParams, options?: RequestInit): Promise<FeaturedBadgesEntry[]> => {
+
+  return customFetch<FeaturedBadgesEntry[]>(getGetFeaturedBadgesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeaturedBadgesQueryKey = (params?: GetFeaturedBadgesParams,) => {
+    return [
+    `/api/gamification/featured`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFeaturedBadgesQueryOptions = <TData = Awaited<ReturnType<typeof getFeaturedBadges>>, TError = ErrorType<unknown>>(params: GetFeaturedBadgesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeaturedBadges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeaturedBadgesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeaturedBadges>>> = ({ signal }) => getFeaturedBadges(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeaturedBadges>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFeaturedBadgesQueryResult = NonNullable<Awaited<ReturnType<typeof getFeaturedBadges>>>
+export type GetFeaturedBadgesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Featured badges for several users at once
+ */
+
+export function useGetFeaturedBadges<TData = Awaited<ReturnType<typeof getFeaturedBadges>>, TError = ErrorType<unknown>>(
+ params: GetFeaturedBadgesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeaturedBadges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFeaturedBadgesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGotasUrl = () => {
+
+
+
+
+  return `/api/gamification/gotas`
+}
+
+/**
+ * @summary My gota balance and recent transactions
+ */
+export const getGotas = async ( options?: RequestInit): Promise<GotasInfo> => {
+
+  return customFetch<GotasInfo>(getGetGotasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGotasQueryKey = () => {
+    return [
+    `/api/gamification/gotas`
+    ] as const;
+    }
+
+
+export const getGetGotasQueryOptions = <TData = Awaited<ReturnType<typeof getGotas>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGotas>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGotasQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGotas>>> = ({ signal }) => getGotas({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGotas>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGotasQueryResult = NonNullable<Awaited<ReturnType<typeof getGotas>>>
+export type GetGotasQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary My gota balance and recent transactions
+ */
+
+export function useGetGotas<TData = Awaited<ReturnType<typeof getGotas>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGotas>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGotasQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetShopUrl = () => {
+
+
+
+
+  return `/api/gamification/shop`
+}
+
+/**
+ * @summary Unlockable items, their cost and whether I own them
+ */
+export const getShop = async ( options?: RequestInit): Promise<ShopInfo> => {
+
+  return customFetch<ShopInfo>(getGetShopUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShopQueryKey = () => {
+    return [
+    `/api/gamification/shop`
+    ] as const;
+    }
+
+
+export const getGetShopQueryOptions = <TData = Awaited<ReturnType<typeof getShop>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShop>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShopQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShop>>> = ({ signal }) => getShop({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShop>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetShopQueryResult = NonNullable<Awaited<ReturnType<typeof getShop>>>
+export type GetShopQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Unlockable items, their cost and whether I own them
+ */
+
+export function useGetShop<TData = Awaited<ReturnType<typeof getShop>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShop>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetShopQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurchaseShopItemUrl = () => {
+
+
+
+
+  return `/api/gamification/shop/unlock`
+}
+
+/**
+ * @summary Spend gotas to unlock a shop item
+ */
+export const purchaseShopItem = async (purchaseShopInput: PurchaseShopInput, options?: RequestInit): Promise<PurchaseShopItem200> => {
+
+  return customFetch<PurchaseShopItem200>(getPurchaseShopItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(purchaseShopInput)
+  }
+);}
+
+
+
+
+export const getPurchaseShopItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseShopItem>>, TError,{data: BodyType<PurchaseShopInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseShopItem>>, TError,{data: BodyType<PurchaseShopInput>}, TContext> => {
+
+const mutationKey = ['purchaseShopItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseShopItem>>, {data: BodyType<PurchaseShopInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  purchaseShopItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseShopItemMutationResult = NonNullable<Awaited<ReturnType<typeof purchaseShopItem>>>
+    export type PurchaseShopItemMutationBody = BodyType<PurchaseShopInput>
+    export type PurchaseShopItemMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Spend gotas to unlock a shop item
+ */
+export const usePurchaseShopItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseShopItem>>, TError,{data: BodyType<PurchaseShopInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseShopItem>>,
+        TError,
+        {data: BodyType<PurchaseShopInput>},
+        TContext
+      > => {
+      return useMutation(getPurchaseShopItemMutationOptions(options));
+    }
+
+export const getGetFeedUrl = (params?: GetFeedParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/feed?${stringifiedParams}` : `/api/feed`
+}
+
+/**
+ * @summary El Rincón del Charco — merged timeline of cries and drops
+ */
+export const getFeed = async (params?: GetFeedParams, options?: RequestInit): Promise<FeedItem[]> => {
+
+  return customFetch<FeedItem[]>(getGetFeedUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeedQueryKey = (params?: GetFeedParams,) => {
+    return [
+    `/api/feed`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFeedQueryOptions = <TData = Awaited<ReturnType<typeof getFeed>>, TError = ErrorType<unknown>>(params?: GetFeedParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeedQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeed>>> = ({ signal }) => getFeed(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFeedQueryResult = NonNullable<Awaited<ReturnType<typeof getFeed>>>
+export type GetFeedQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary El Rincón del Charco — merged timeline of cries and drops
+ */
+
+export function useGetFeed<TData = Awaited<ReturnType<typeof getFeed>>, TError = ErrorType<unknown>>(
+ params?: GetFeedParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFeedQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDropUrl = () => {
+
+
+
+
+  return `/api/drops`
+}
+
+/**
+ * @summary Post a short "gota" status to the feed
+ */
+export const createDrop = async (createDropInput: CreateDropInput, options?: RequestInit): Promise<CreateDrop201> => {
+
+  return customFetch<CreateDrop201>(getCreateDropUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createDropInput)
+  }
+);}
+
+
+
+
+export const getCreateDropMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDrop>>, TError,{data: BodyType<CreateDropInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDrop>>, TError,{data: BodyType<CreateDropInput>}, TContext> => {
+
+const mutationKey = ['createDrop'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDrop>>, {data: BodyType<CreateDropInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDrop(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDropMutationResult = NonNullable<Awaited<ReturnType<typeof createDrop>>>
+    export type CreateDropMutationBody = BodyType<CreateDropInput>
+    export type CreateDropMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Post a short "gota" status to the feed
+ */
+export const useCreateDrop = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDrop>>, TError,{data: BodyType<CreateDropInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDrop>>,
+        TError,
+        {data: BodyType<CreateDropInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDropMutationOptions(options));
+    }
+
+export const getSendReactionUrl = () => {
+
+
+
+
+  return `/api/reactions`
+}
+
+/**
+ * @summary React to a cry or drop (pañuelo, abrazo, yo también, premium)
+ */
+export const sendReaction = async (sendReactionInput: SendReactionInput, options?: RequestInit): Promise<ReactionResult> => {
+
+  return customFetch<ReactionResult>(getSendReactionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(sendReactionInput)
+  }
+);}
+
+
+
+
+export const getSendReactionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendReaction>>, TError,{data: BodyType<SendReactionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendReaction>>, TError,{data: BodyType<SendReactionInput>}, TContext> => {
+
+const mutationKey = ['sendReaction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendReaction>>, {data: BodyType<SendReactionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendReaction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendReactionMutationResult = NonNullable<Awaited<ReturnType<typeof sendReaction>>>
+    export type SendReactionMutationBody = BodyType<SendReactionInput>
+    export type SendReactionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary React to a cry or drop (pañuelo, abrazo, yo también, premium)
+ */
+export const useSendReaction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendReaction>>, TError,{data: BodyType<SendReactionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendReaction>>,
+        TError,
+        {data: BodyType<SendReactionInput>},
+        TContext
+      > => {
+      return useMutation(getSendReactionMutationOptions(options));
+    }
+
+export const getCreateCryMysteryUrl = (id: number,) => {
+
+
+
+
+  return `/api/cries/${id}/mystery`
+}
+
+/**
+ * @summary Turn a cry into a deduction mystery with 3 clues and decoy reasons
+ */
+export const createCryMystery = async (id: number,
+    createMysteryInput: CreateMysteryInput, options?: RequestInit): Promise<MysteryView> => {
+
+  return customFetch<MysteryView>(getCreateCryMysteryUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createMysteryInput)
+  }
+);}
+
+
+
+
+export const getCreateCryMysteryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCryMystery>>, TError,{id: number;data: BodyType<CreateMysteryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCryMystery>>, TError,{id: number;data: BodyType<CreateMysteryInput>}, TContext> => {
+
+const mutationKey = ['createCryMystery'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCryMystery>>, {id: number;data: BodyType<CreateMysteryInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createCryMystery(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCryMysteryMutationResult = NonNullable<Awaited<ReturnType<typeof createCryMystery>>>
+    export type CreateCryMysteryMutationBody = BodyType<CreateMysteryInput>
+    export type CreateCryMysteryMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Turn a cry into a deduction mystery with 3 clues and decoy reasons
+ */
+export const useCreateCryMystery = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCryMystery>>, TError,{id: number;data: BodyType<CreateMysteryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCryMystery>>,
+        TError,
+        {id: number;data: BodyType<CreateMysteryInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCryMysteryMutationOptions(options));
+    }
+
+export const getGetCryMysteryUrl = (id: number,) => {
+
+
+
+
+  return `/api/cries/${id}/mystery`
+}
+
+/**
+ * @summary Mystery attached to a cry (options hidden until you guess)
+ */
+export const getCryMystery = async (id: number, options?: RequestInit): Promise<MysteryView> => {
+
+  return customFetch<MysteryView>(getGetCryMysteryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCryMysteryQueryKey = (id: number,) => {
+    return [
+    `/api/cries/${id}/mystery`
+    ] as const;
+    }
+
+
+export const getGetCryMysteryQueryOptions = <TData = Awaited<ReturnType<typeof getCryMystery>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCryMystery>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCryMysteryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCryMystery>>> = ({ signal }) => getCryMystery(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCryMystery>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCryMysteryQueryResult = NonNullable<Awaited<ReturnType<typeof getCryMystery>>>
+export type GetCryMysteryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Mystery attached to a cry (options hidden until you guess)
+ */
+
+export function useGetCryMystery<TData = Awaited<ReturnType<typeof getCryMystery>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCryMystery>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCryMysteryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGuessMysteryUrl = (id: number,) => {
+
+
+
+
+  return `/api/mysteries/${id}/guess`
+}
+
+/**
+ * @summary Submit your guess for a mystery
+ */
+export const guessMystery = async (id: number,
+    mysteryGuessInput: MysteryGuessInput, options?: RequestInit): Promise<MysteryView> => {
+
+  return customFetch<MysteryView>(getGuessMysteryUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(mysteryGuessInput)
+  }
+);}
+
+
+
+
+export const getGuessMysteryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guessMystery>>, TError,{id: number;data: BodyType<MysteryGuessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof guessMystery>>, TError,{id: number;data: BodyType<MysteryGuessInput>}, TContext> => {
+
+const mutationKey = ['guessMystery'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof guessMystery>>, {id: number;data: BodyType<MysteryGuessInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  guessMystery(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GuessMysteryMutationResult = NonNullable<Awaited<ReturnType<typeof guessMystery>>>
+    export type GuessMysteryMutationBody = BodyType<MysteryGuessInput>
+    export type GuessMysteryMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Submit your guess for a mystery
+ */
+export const useGuessMystery = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guessMystery>>, TError,{id: number;data: BodyType<MysteryGuessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof guessMystery>>,
+        TError,
+        {id: number;data: BodyType<MysteryGuessInput>},
+        TContext
+      > => {
+      return useMutation(getGuessMysteryMutationOptions(options));
+    }
+
+export const getGetTearMapUrl = (params?: GetTearMapParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stats/tear-map?${stringifiedParams}` : `/api/stats/tear-map`
+}
+
+/**
+ * @summary Anonymous aggregated map of recent crying hotspots
+ */
+export const getTearMap = async (params?: GetTearMapParams, options?: RequestInit): Promise<TearMapPoint[]> => {
+
+  return customFetch<TearMapPoint[]>(getGetTearMapUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTearMapQueryKey = (params?: GetTearMapParams,) => {
+    return [
+    `/api/stats/tear-map`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTearMapQueryOptions = <TData = Awaited<ReturnType<typeof getTearMap>>, TError = ErrorType<unknown>>(params?: GetTearMapParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTearMap>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTearMapQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTearMap>>> = ({ signal }) => getTearMap(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTearMap>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTearMapQueryResult = NonNullable<Awaited<ReturnType<typeof getTearMap>>>
+export type GetTearMapQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Anonymous aggregated map of recent crying hotspots
+ */
+
+export function useGetTearMap<TData = Awaited<ReturnType<typeof getTearMap>>, TError = ErrorType<unknown>>(
+ params?: GetTearMapParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTearMap>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTearMapQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getRequestUploadUrlUrl = () => {
 

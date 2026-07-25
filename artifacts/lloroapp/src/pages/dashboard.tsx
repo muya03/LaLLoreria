@@ -132,7 +132,7 @@ export function DashboardPage() {
                       </p>
                     </div>
                     {(cry as any).photoPath && (
-                      <img src={`/api/storage${(cry as any).photoPath}`} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                      <img src={`/api/storage${(cry as any).photoPath}`} alt="" loading="lazy" decoding="async" className="w-10 h-10 rounded-xl object-cover shrink-0" />
                     )}
                     <ChevronRight className="w-4 h-4 text-muted-foreground/40 shrink-0" />
                   </div>
@@ -174,6 +174,8 @@ export function DashboardPage() {
                         <img
                           src={`/api/storage${photoPath}`}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent" />

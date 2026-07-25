@@ -10,10 +10,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette, Smartphone } from "lucide-react";
+import { LogOut, Camera, Loader2, Pencil, Check, X, AtSign, Palette, Smartphone, Bell } from "lucide-react";
+import { PushSettings } from "@/components/push-settings";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PWAInstallGuide } from "@/components/pwa-install-guide";
 import { ImageCropModal } from "@/components/image-crop-modal";
+import { DehydrationCard, BadgesSection, GotasCard, FeaturedBadgeChips } from "@/components/gamification";
+import { useGetGamificationSummary } from "@workspace/api-client-react";
 
 const HANDLE_RE = /^[a-z][a-z0-9_]{2,19}$/;
 
@@ -22,6 +25,7 @@ export function ProfilePage() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
   const { data: dbUser } = useGetMe();
+  const { data: gamification } = useGetGamificationSummary();
   const updateMe = useUpdateMe();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -241,6 +245,12 @@ export function ProfilePage() {
               <div className="flex-1 text-center sm:text-left space-y-3 min-w-0">
 
                 {/* Name */}
+                {!editingName && gamification && gamification.featuredBadges.length > 0 && (
+                  <div className="flex justify-center sm:justify-start">
+                    <FeaturedBadgeChips badges={gamification.featuredBadges} size="md" />
+                  </div>
+                )}
+
                 {editingName ? (
                   <div className="space-y-2">
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Nombre o apodo</label>
@@ -375,6 +385,26 @@ export function ProfilePage() {
                 {photoError && <p className="text-xs text-danger">{photoError}</p>}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Gamificación: nivel, rachas y gotas */}
+        <DehydrationCard />
+
+        {/* Insignias del Arte de Llorar */}
+        <BadgesSection />
+
+        {/* Monedero de gotas */}
+        <GotasCard />
+
+        {/* Notificaciones push */}
+        <div className="glass rounded-3xl overflow-hidden">
+          <div className="px-5 pt-5 pb-2 flex items-center gap-2">
+            <Bell className="w-4 h-4 text-primary shrink-0" />
+            <h2 className="text-sm font-bold">Notificaciones en el móvil</h2>
+          </div>
+          <div className="px-5 pb-5">
+            <PushSettings />
           </div>
         </div>
 

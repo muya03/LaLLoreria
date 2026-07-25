@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InviteModal } from "@/components/invite-modal";
+import { FeaturedBadgeChips, useFeaturedBadgesMap } from "@/components/gamification";
 import { ArrowLeft, Users, MessageCircle, Crown, UserMinus, Send, Settings, UserPlus } from "lucide-react";
 
 type Tab = "chat" | "miembros";
@@ -55,6 +56,7 @@ function GroupChat({
   });
 
   const msgs = messages as any[];
+  const badgesByUser = useFeaturedBadgesMap(msgs.map(m => m.userId as number));
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -107,8 +109,9 @@ function GroupChat({
                 )}
                 <div className={`max-w-[72%] ${isMe ? "items-end" : "items-start"} flex flex-col`}>
                   {!isMe && (
-                    <span className="text-[10px] text-muted-foreground mb-0.5 ml-1">
+                    <span className="text-[10px] text-muted-foreground mb-0.5 ml-1 flex items-center gap-1">
                       {item.msg.userHandle ? `@${item.msg.userHandle}` : item.msg.userName}
+                      <FeaturedBadgeChips badges={badgesByUser.get(item.msg.userId) ?? []} />
                     </span>
                   )}
                   <div
@@ -169,6 +172,7 @@ function MembersTab({
 
   const { data: members = [], refetch } = useListGroupMembers(groupId);
   const mems = members as any[];
+  const badgesByUser = useFeaturedBadgesMap(mems.map(m => m.userId as number));
 
   async function handleRemove(userId: number) {
     if (!window.confirm("¿Seguro que quieres eliminar este miembro?")) return;
@@ -210,7 +214,7 @@ function MembersTab({
           const isMe = m.userId === myUserId;
           const memberInitials = (m.userName ?? "?").substring(0, 2).toUpperCase();
           return (
-            <div key={m.id} className="bg-card border border-border/40 rounded-2xl p-3 flex items-center gap-3">
+            <div key={m.id} className="glass rounded-2xl p-3 flex items-center gap-3">
               <Avatar className="w-10 h-10">
                 <AvatarImage src={m.userImageUrl ?? undefined} className="object-cover" />
                 <AvatarFallback className="bg-primary/10 text-primary text-sm">{memberInitials}</AvatarFallback>
@@ -218,6 +222,7 @@ function MembersTab({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm truncate">{m.userName}</span>
+                  <FeaturedBadgeChips badges={badgesByUser.get(m.userId) ?? []} />
                   {m.role === "admin" && (
                     <span className="flex items-center gap-1 bg-amber-100 text-amber-700 text-[10px] rounded-full px-2 py-0.5">
                       <Crown className="w-2.5 h-2.5" /> Admin

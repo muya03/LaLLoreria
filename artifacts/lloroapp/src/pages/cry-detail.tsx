@@ -9,7 +9,7 @@ import { es } from "date-fns/locale";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator, getGetCryQueryKey } from "@workspace/api-client-react";
+import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator, getGetCryQueryKey, useGetCryMystery, getGetCryMysteryQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
   Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage,
@@ -23,6 +23,7 @@ import { AlertCircle, ArrowLeft, Camera, Edit2, Heart, Link2, MapPin, Navigation
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
 import { PhotoPicker } from "@/components/photo-picker";
+import { MysteryCard } from "@/components/mystery-card";
 
 const INTENSITY_EMOJI = (val: number) => {
   if (val <= 2) return "🥲";
@@ -135,6 +136,9 @@ export function CryDetailPage() {
   const { data: cry, isLoading } = useGetCry(id);
   const { data: me } = useGetMe();
   const { data: users } = useListUsers();
+  const { data: mystery } = useGetCryMystery(id, {
+    query: { queryKey: getGetCryMysteryQueryKey(id), retry: false },
+  });
   const updateCry = useUpdateCry();
   const respondAsCollaborator = useRespondAsCollaborator();
 
@@ -250,6 +254,8 @@ export function CryDetailPage() {
 
   const relatedCry = (cry as any).relatedCry as { id: number; intensity: number; occurredAt: string; cryType?: string | null; reason?: string | null } | null | undefined;
   const linkedBy = ((cry as any).linkedBy as Array<{ id: number; intensity: number; occurredAt: string; cryType?: string | null; reason?: string | null }>) ?? [];
+  // Con un misterio sin resolver, el motivo real queda oculto para el resto
+  const hideReason = !!mystery && !mystery.isMine && mystery.myGuessIndex == null;
 
   return (
     <div className="max-w-xl mx-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -321,6 +327,8 @@ export function CryDetailPage() {
                         <img
                           src={`/api/storage${ownerPhoto}`}
                           alt={`Foto de ${cry.userName}`}
+                          loading="lazy"
+                          decoding="async"
                           className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
                         />
                         {isCollaborative && (
@@ -333,6 +341,8 @@ export function CryDetailPage() {
                         <img
                           src={`/api/storage${collabPhoto}`}
                           alt={`Foto de ${cu?.name ?? "colaborador"}`}
+                          loading="lazy"
+                          decoding="async"
                           className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
                         />
                         <figcaption className="text-xs text-muted-foreground text-center font-medium">{cu?.name ?? "Colaborador"}</figcaption>
@@ -344,13 +354,22 @@ export function CryDetailPage() {
             );
           })()}
 
+          {/* Misterio */}
+          {mystery && <MysteryCard mystery={mystery} cryId={id} />}
+
           {/* Details */}
           <div className="glass rounded-3xl overflow-hidden">
             <div className="p-5 space-y-4">
-              {cry.reason && (
+              {cry.reason && !hideReason && (
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">¿Por qué lloraste?</p>
                   <p className="text-sm">{cry.reason}</p>
+                </div>
+              )}
+              {hideReason && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">¿Por qué lloraste?</p>
+                  <p className="text-sm italic text-muted-foreground">🕵️ Es un misterio… haz tu deducción arriba.</p>
                 </div>
               )}
               {cry.trigger && (

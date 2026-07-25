@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, lazy, Suspense } from "react";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk, useUser } from "@clerk/react";
 import { useGetMe } from "@workspace/api-client-react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
@@ -8,21 +8,34 @@ import { queryClient } from "./lib/queryClient";
 import { Layout } from "./components/layout";
 import { ThemeProvider } from "./contexts/theme";
 
-// Pages (to be created)
-import { HomePage } from "./pages/home";
-import { DashboardPage } from "./pages/dashboard";
-import { AddCryPage } from "./pages/add-cry";
-import { CalmPage } from "./pages/calm";
-import { StatsPage } from "./pages/stats";
-import { WrappedPage } from "./pages/wrapped";
-import { GroupPage } from "./pages/group";
-import { GroupDetailPage } from "./pages/group-detail";
-import { UserProfilePage } from "./pages/user-profile";
-import { ProfilePage } from "./pages/profile";
-import { MapPage } from "./pages/map";
-import { CryDetailPage } from "./pages/cry-detail";
 import { HandleSetupModal } from "./components/handle-setup-modal";
 import { PWAInstallModal } from "./components/pwa-install-modal";
+
+// Las dos primeras pantallas van en el bundle principal; el resto se cargan
+// bajo demanda para que el primer arranque en móvil sea ligero (Leaflet,
+// Recharts y Framer Motion pesan más que el resto de la app junta).
+import { HomePage } from "./pages/home";
+import { DashboardPage } from "./pages/dashboard";
+
+const AddCryPage = lazy(() => import("./pages/add-cry").then(m => ({ default: m.AddCryPage })));
+const CalmPage = lazy(() => import("./pages/calm").then(m => ({ default: m.CalmPage })));
+const StatsPage = lazy(() => import("./pages/stats").then(m => ({ default: m.StatsPage })));
+const WrappedPage = lazy(() => import("./pages/wrapped").then(m => ({ default: m.WrappedPage })));
+const GroupPage = lazy(() => import("./pages/group").then(m => ({ default: m.GroupPage })));
+const GroupDetailPage = lazy(() => import("./pages/group-detail").then(m => ({ default: m.GroupDetailPage })));
+const UserProfilePage = lazy(() => import("./pages/user-profile").then(m => ({ default: m.UserProfilePage })));
+const ProfilePage = lazy(() => import("./pages/profile").then(m => ({ default: m.ProfilePage })));
+const MapPage = lazy(() => import("./pages/map").then(m => ({ default: m.MapPage })));
+const CryDetailPage = lazy(() => import("./pages/cry-detail").then(m => ({ default: m.CryDetailPage })));
+const FeedPage = lazy(() => import("./pages/feed").then(m => ({ default: m.FeedPage })));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center py-24" role="status" aria-label="Cargando">
+      <span className="w-8 h-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+    </div>
+  );
+}
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -227,20 +240,22 @@ function ClerkProviderWithRoutes() {
         <PWAInstallModal />
         <ClerkQueryClientCacheInvalidator />
         <Layout>
+          <Suspense fallback={<PageLoader />}>
           <Switch>
             <Route path="/" component={HomeRedirect} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/dashboard" component={() => <ProtectedRoute component={DashboardPage} />} />
             <Route path="/add" component={() => <ProtectedRoute component={AddCryPage} />} />
-            <Route path="/calm" component={CalmPage} />
-            <Route path="/stats" component={StatsPage} />
-            <Route path="/wrapped" component={WrappedPage} />
+            <Route path="/calm" component={() => <ProtectedRoute component={CalmPage} />} />
+            <Route path="/stats" component={() => <ProtectedRoute component={StatsPage} />} />
+            <Route path="/wrapped" component={() => <ProtectedRoute component={WrappedPage} />} />
             <Route path="/group" component={() => <ProtectedRoute component={GroupPage} />} />
             <Route path="/group/:id" component={() => <ProtectedRoute component={GroupDetailPage} />} />
-            <Route path="/users/:userId" component={UserProfilePage} />
-            <Route path="/cry/:id" component={CryDetailPage} />
+            <Route path="/users/:userId" component={() => <ProtectedRoute component={UserProfilePage} />} />
+            <Route path="/cry/:id" component={() => <ProtectedRoute component={CryDetailPage} />} />
             <Route path="/map" component={() => <ProtectedRoute component={MapPage} />} />
+            <Route path="/feed" component={() => <ProtectedRoute component={FeedPage} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={ProfilePage} />} />
             <Route>
               <div className="text-center py-20">
@@ -249,6 +264,7 @@ function ClerkProviderWithRoutes() {
               </div>
             </Route>
           </Switch>
+          </Suspense>
         </Layout>
       </QueryClientProvider>
     </ClerkProvider>
