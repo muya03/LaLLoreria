@@ -9,6 +9,9 @@ import calmRouter from "./calm";
 import groupsRouter from "./groups";
 import invitationsRouter from "./invitations";
 import notificationsRouter from "./notifications";
+import gamificationRouter from "./gamification";
+import feedRouter from "./feed";
+import mysteriesRouter from "./mysteries";
 
 const router: IRouter = Router();
 
@@ -22,5 +25,8 @@ router.use("/calm", calmRouter);
 router.use("/groups", groupsRouter);
 router.use("/invitations", invitationsRouter);
 router.use("/notifications", notificationsRouter);
+router.use("/gamification", gamificationRouter);
+router.use(feedRouter); // /feed, /drops, /reactions
+router.use("/mysteries", mysteriesRouter);
 
 export default router;

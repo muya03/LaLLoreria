@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Bell, Camera } from "lucide-react";
+import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,10 +11,43 @@ import {
 } from "@workspace/api-client-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const MESSAGES: Record<string, (actor: string) => string> = {
-  cry_photo_added: (actor) => `${actor} ha añadido una foto a vuestro lloro compartido`,
-  collaborator_photo_added: (actor) => `${actor} ha añadido su foto a vuestro lloro compartido`,
+const REACTION_LABELS: Record<string, string> = {
+  panuelo: "te ha mandado un pañuelo 🤧",
+  abrazo: "te ha mandado un abrazo 🫂",
+  yotambien: "ha dicho «yo también» a tu lloro 💧 (+5 ml)",
+  panuelo_seda: "te ha enviado un pañuelo de seda 🎀",
+  panuelo_oro: "te ha enviado un pañuelo de oro 👑",
 };
+
+function parseMeta(meta: string | null | undefined): Record<string, unknown> {
+  if (!meta) return {};
+  try { return JSON.parse(meta) as Record<string, unknown>; } catch { return {}; }
+}
+
+function notificationText(type: string, actor: string, meta: Record<string, unknown>): { icon: string; text: string } {
+  switch (type) {
+    case "cry_photo_added":
+      return { icon: "📷", text: `${actor} ha añadido una foto a vuestro lloro compartido` };
+    case "collaborator_photo_added":
+      return { icon: "📷", text: `${actor} ha añadido su foto a vuestro lloro compartido` };
+    case "badge_unlocked":
+      return {
+        icon: String(meta.badgeEmoji ?? "🏅"),
+        text: `Has desbloqueado la insignia «${String(meta.badgeName ?? "nueva insignia")}»`,
+      };
+    case "reaction_received":
+      return { icon: "💞", text: `${actor} ${REACTION_LABELS[String(meta.kind)] ?? "ha reaccionado a tu publicación"}` };
+    case "mystery_guessed":
+      return {
+        icon: "🕵️",
+        text: meta.correct
+          ? `${actor} ha resuelto tu misterio… ¡acertó el motivo!`
+          : `${actor} lo intentó en tu misterio y falló`,
+      };
+    default:
+      return { icon: "🔔", text: `${actor} tiene novedades para ti` };
+  }
+}
 
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
@@ -71,8 +104,8 @@ export function NotificationsBell() {
         ) : (
           <div className="max-h-80 overflow-y-auto divide-y divide-border/20">
             {notifications.map(n => {
-              const message = MESSAGES[n.type]?.(n.actorName ?? "Alguien")
-                ?? `${n.actorName ?? "Alguien"} tiene novedades en un lloro compartido`;
+              const meta = parseMeta((n as any).meta);
+              const { icon, text } = notificationText(n.type, n.actorName ?? "Alguien", meta);
               const isUnread = n.readAt == null;
               return (
                 <button
@@ -84,13 +117,13 @@ export function NotificationsBell() {
                   {n.actorImageUrl ? (
                     <img src={n.actorImageUrl} alt="" className="w-8 h-8 rounded-full object-cover shrink-0 mt-0.5" />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center shrink-0 mt-0.5">
-                      <Camera className="w-4 h-4 text-primary" />
+                    <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center shrink-0 mt-0.5 text-base">
+                      {icon}
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm leading-snug ${isUnread ? "font-semibold" : "text-muted-foreground"}`}>
-                      📷 {message}
+                      {icon} {text}
                     </p>
                     <p className="text-xs text-muted-foreground/70 mt-0.5">
                       {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: es })}

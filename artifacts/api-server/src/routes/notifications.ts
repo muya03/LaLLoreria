@@ -32,6 +32,7 @@ router.get("/", requireAuth, async (req: any, res): Promise<void> => {
       actorImageUrl: usersTable.imageUrl,
       type: notificationsTable.type,
       cryId: notificationsTable.cryId,
+      meta: notificationsTable.meta,
       readAt: notificationsTable.readAt,
       createdAt: notificationsTable.createdAt,
     }).from(notificationsTable)

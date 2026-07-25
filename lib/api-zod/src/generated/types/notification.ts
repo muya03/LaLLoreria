@@ -19,10 +19,15 @@ export interface Notification {
   actorName?: string | null;
   /** @nullable */
   actorImageUrl?: string | null;
-  /** cry_photo_added | collaborator_photo_added */
+  /** cry_photo_added | collaborator_photo_added | badge_unlocked | reaction_received | mystery_guessed */
   type: string;
   /** @nullable */
   cryId?: number | null;
+  /**
+     * JSON string with extra data (badge name, reaction kind…)
+     * @nullable
+     */
+  meta?: string | null;
   /** @nullable */
   readAt?: Date | null;
   createdAt: Date;

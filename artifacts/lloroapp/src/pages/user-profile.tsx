@@ -1,7 +1,8 @@
 import { useRoute } from "wouter";
 import { Link } from "wouter";
-import { useGetUserProfile, useGetStatsOverview, useListCries } from "@workspace/api-client-react";
+import { useGetUserProfile, useGetStatsOverview, useListCries, useGetGamificationSummary } from "@workspace/api-client-react";
 import { Heatmap } from "@/components/heatmap";
+import { DehydrationCard, FeaturedBadgeChips } from "@/components/gamification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +22,7 @@ export function UserProfilePage() {
   const { data: user, isLoading: isLoadingUser } = useGetUserProfile(userId || "");
   const { data: stats } = useGetStatsOverview({ userId });
   const { data: cries, isLoading: isLoadingCries } = useListCries({ userId, limit: 20 });
+  const { data: gamification } = useGetGamificationSummary(userId ? { userId: parseInt(userId) } : undefined);
 
   if (isLoadingUser) {
     return <div className="animate-pulse space-y-8 p-4"><div className="h-20 bg-muted rounded-xl"></div></div>;
@@ -40,10 +42,21 @@ export function UserProfilePage() {
           </AvatarFallback>
         </Avatar>
         <div>
-          <h1 className="text-3xl font-heading font-bold text-foreground">{user.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-3xl font-heading font-bold text-foreground">{user.name}</h1>
+            {gamification && <FeaturedBadgeChips badges={gamification.featuredBadges} size="md" />}
+          </div>
+          {gamification && (
+            <p className="text-sm font-semibold text-primary">
+              {gamification.level.emoji} {gamification.level.name}
+            </p>
+          )}
           <p className="text-muted-foreground">Miembro desde {new Date(user.createdAt).getFullYear()}</p>
         </div>
       </div>
+
+      {/* Nivel de deshidratación y rachas */}
+      {userId && <DehydrationCard userId={parseInt(userId)} />}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-card p-4 rounded-2xl border shadow-sm text-center">

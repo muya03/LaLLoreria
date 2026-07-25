@@ -21,6 +21,7 @@ import { UserProfilePage } from "./pages/user-profile";
 import { ProfilePage } from "./pages/profile";
 import { MapPage } from "./pages/map";
 import { CryDetailPage } from "./pages/cry-detail";
+import { FeedPage } from "./pages/feed";
 import { HandleSetupModal } from "./components/handle-setup-modal";
 import { PWAInstallModal } from "./components/pwa-install-modal";
 
@@ -241,6 +242,7 @@ function ClerkProviderWithRoutes() {
             <Route path="/users/:userId" component={UserProfilePage} />
             <Route path="/cry/:id" component={CryDetailPage} />
             <Route path="/map" component={() => <ProtectedRoute component={MapPage} />} />
+            <Route path="/feed" component={() => <ProtectedRoute component={FeedPage} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={ProfilePage} />} />
             <Route>
               <div className="text-center py-20">

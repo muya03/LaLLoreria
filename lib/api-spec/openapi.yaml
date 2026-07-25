@@ -789,6 +789,296 @@ paths:
                   ok:
                     type: boolean
 
+  /gamification/summary:
+    get:
+      operationId: getGamificationSummary
+      tags: [gamification]
+      summary: Level, tear milliliters, streaks and featured badges for a user
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GamificationSummary"
+
+  /gamification/badges:
+    get:
+      operationId: listBadges
+      tags: [gamification]
+      summary: Full badge catalog with unlock status for a user
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameBadge"
+
+  /gamification/featured-badges:
+    put:
+      operationId: setFeaturedBadges
+      tags: [gamification]
+      summary: Choose up to 3 unlocked badges to show next to your avatar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetFeaturedBadgesInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /gamification/featured:
+    get:
+      operationId: getFeaturedBadges
+      tags: [gamification]
+      summary: Featured badges for several users at once
+      parameters:
+        - name: userIds
+          in: query
+          required: true
+          description: Comma-separated user ids
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeaturedBadgesEntry"
+
+  /gamification/gotas:
+    get:
+      operationId: getGotas
+      tags: [gamification]
+      summary: My gota balance and recent transactions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GotasInfo"
+
+  /gamification/shop:
+    get:
+      operationId: getShop
+      tags: [gamification]
+      summary: Unlockable items, their cost and whether I own them
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopInfo"
+
+  /gamification/shop/unlock:
+    post:
+      operationId: purchaseShopItem
+      tags: [gamification]
+      summary: Spend gotas to unlock a shop item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseShopInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, balance]
+                properties:
+                  ok:
+                    type: boolean
+                  balance:
+                    type: integer
+
+  /feed:
+    get:
+      operationId: getFeed
+      tags: [feed]
+      summary: El Rincón del Charco — merged timeline of cries and drops
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedItem"
+
+  /drops:
+    post:
+      operationId: createDrop
+      tags: [feed]
+      summary: Post a short "gota" status to the feed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDropInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+
+  /reactions:
+    post:
+      operationId: sendReaction
+      tags: [feed]
+      summary: React to a cry or drop (pañuelo, abrazo, yo también, premium)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendReactionInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReactionResult"
+
+  /cries/{id}/mystery:
+    post:
+      operationId: createCryMystery
+      tags: [mysteries]
+      summary: Turn a cry into a deduction mystery with 3 clues and decoy reasons
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMysteryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MysteryView"
+    get:
+      operationId: getCryMystery
+      tags: [mysteries]
+      summary: Mystery attached to a cry (options hidden until you guess)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MysteryView"
+
+  /mysteries/{id}/guess:
+    post:
+      operationId: guessMystery
+      tags: [mysteries]
+      summary: Submit your guess for a mystery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MysteryGuessInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MysteryView"
+
+  /stats/tear-map:
+    get:
+      operationId: getTearMap
+      tags: [stats]
+      summary: Anonymous aggregated map of recent crying hotspots
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TearMapPoint"
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -1369,15 +1659,350 @@ components:
           type: ["string", "null"]
         type:
           type: string
-          description: "cry_photo_added | collaborator_photo_added"
+          description: "cry_photo_added | collaborator_photo_added | badge_unlocked | reaction_received | mystery_guessed"
         cryId:
           type: ["integer", "null"]
+        meta:
+          type: ["string", "null"]
+          description: JSON string with extra data (badge name, reaction kind…)
         readAt:
           type: ["string", "null"]
           format: date-time
         createdAt:
           type: string
           format: date-time
+
+    GamificationSummary:
+      type: object
+      required: [userId, totalMl, level, streaks, badgesUnlocked, badgesTotal, featuredBadges]
+      properties:
+        userId:
+          type: integer
+        totalMl:
+          type: number
+          description: Total fictional tear milliliters (XP)
+        level:
+          type: object
+          required: [index, name, emoji, minMl]
+          properties:
+            index:
+              type: integer
+            name:
+              type: string
+            emoji:
+              type: string
+            minMl:
+              type: number
+            nextName:
+              type: ["string", "null"]
+            nextMinMl:
+              type: ["number", "null"]
+            progress:
+              type: number
+              description: 0..1 progress toward the next level
+        streaks:
+          type: object
+          required: [dryCurrent, dryBest, monsoonCurrent, monsoonBest]
+          properties:
+            dryCurrent:
+              type: integer
+            dryBest:
+              type: integer
+            monsoonCurrent:
+              type: integer
+            monsoonBest:
+              type: integer
+        badgesUnlocked:
+          type: integer
+        badgesTotal:
+          type: integer
+        featuredBadges:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeaturedBadge"
+        gotas:
+          type: ["integer", "null"]
+          description: Gota balance, only present when asking about yourself
+
+    GameBadge:
+      type: object
+      required: [id, name, description, emoji, category]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        emoji:
+          type: string
+        category:
+          type: string
+        unlockedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    FeaturedBadge:
+      type: object
+      required: [id, name, emoji]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        emoji:
+          type: string
+
+    FeaturedBadgesEntry:
+      type: object
+      required: [userId, badges]
+      properties:
+        userId:
+          type: integer
+        badges:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeaturedBadge"
+
+    GotasInfo:
+      type: object
+      required: [balance, transactions]
+      properties:
+        balance:
+          type: integer
+        transactions:
+          type: array
+          items:
+            type: object
+            required: [id, amount, reason, createdAt]
+            properties:
+              id:
+                type: integer
+              amount:
+                type: integer
+              reason:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+
+    ShopInfo:
+      type: object
+      required: [balance, items]
+      properties:
+        balance:
+          type: integer
+        items:
+          type: array
+          items:
+            type: object
+            required: [key, name, emoji, cost, owned]
+            properties:
+              key:
+                type: string
+              name:
+                type: string
+              emoji:
+                type: string
+              cost:
+                type: integer
+              owned:
+                type: boolean
+
+    FeedItem:
+      type: object
+      required: [kind, id, userId, userName, createdAt, reactions, myReactions]
+      properties:
+        kind:
+          type: string
+          enum: [cry, drop]
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        userHandle:
+          type: ["string", "null"]
+        userImageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        content:
+          type: ["string", "null"]
+          description: Drop text (drops only)
+        intensity:
+          type: ["integer", "null"]
+        cryType:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+        occurredAt:
+          type: ["string", "null"]
+          format: date-time
+        tearMl:
+          type: ["number", "null"]
+        collaboratorUserId:
+          type: ["integer", "null"]
+        reactions:
+          type: object
+          description: Reaction kind → count
+          additionalProperties:
+            type: integer
+        myReactions:
+          type: array
+          items:
+            type: string
+        mystery:
+          nullable: true
+          type: object
+          properties:
+            id:
+              type: integer
+            totalGuesses:
+              type: integer
+            iGuessed:
+              type: boolean
+            isMine:
+              type: boolean
+
+    ReactionResult:
+      type: object
+      required: [ok, active]
+      properties:
+        ok:
+          type: boolean
+        active:
+          type: boolean
+          description: Whether the reaction is present after the call (toggles)
+        balance:
+          type: ["integer", "null"]
+          description: New gota balance (present for premium reactions)
+
+    MysteryView:
+      type: object
+      required: [id, cryId, isMine, clues, options, totalGuesses, correctGuesses]
+      properties:
+        id:
+          type: integer
+        cryId:
+          type: integer
+        isMine:
+          type: boolean
+        clues:
+          type: array
+          items:
+            type: string
+        options:
+          type: array
+          items:
+            type: object
+            required: [index, text]
+            properties:
+              index:
+                type: integer
+              text:
+                type: string
+        myGuessIndex:
+          type: ["integer", "null"]
+        correctIndex:
+          type: ["integer", "null"]
+          description: Only revealed to the owner or after guessing
+        totalGuesses:
+          type: integer
+        correctGuesses:
+          type: integer
+        guesses:
+          type: array
+          items:
+            type: object
+            required: [userId, userName, isCorrect]
+            properties:
+              userId:
+                type: integer
+              userName:
+                type: string
+              isCorrect:
+                type: boolean
+
+    TearMapPoint:
+      type: object
+      required: [lat, lng, count, lastAt]
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        count:
+          type: integer
+        lastAt:
+          type: string
+          format: date-time
+
+    SetFeaturedBadgesInput:
+      type: object
+      required: [badgeIds]
+      properties:
+        badgeIds:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+
+    PurchaseShopInput:
+      type: object
+      required: [itemKey]
+      properties:
+        itemKey:
+          type: string
+
+    CreateDropInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 280
+
+    SendReactionInput:
+      type: object
+      required: [targetType, targetId, kind]
+      properties:
+        targetType:
+          type: string
+          enum: [cry, drop]
+        targetId:
+          type: integer
+        kind:
+          type: string
+          enum: [panuelo, abrazo, yotambien, panuelo_seda, panuelo_oro]
+
+    CreateMysteryInput:
+      type: object
+      required: [clues, decoys]
+      properties:
+        clues:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: string
+        decoys:
+          type: array
+          minItems: 2
+          maxItems: 4
+          items:
+            type: string
+
+    MysteryGuessInput:
+      type: object
+      required: [optionIndex]
+      properties:
+        optionIndex:
+          type: integer
 
     UploadRequestInput:
       type: object

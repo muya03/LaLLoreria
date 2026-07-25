@@ -1,7 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-export type ThemeColor = "purple" | "blue";
+export type ThemeColor = "purple" | "blue" | "red" | "yellow" | "green";
 export type ThemeMode = "light" | "dark";
+
+export const ALL_THEME_COLORS: ThemeColor[] = ["purple", "blue", "red", "yellow", "green"];
+// Temas que se desbloquean con gotas en la tienda
+export const PREMIUM_THEME_KEYS: Record<string, ThemeColor> = {
+  theme_red: "red",
+  theme_yellow: "yellow",
+  theme_green: "green",
+};
 
 interface ThemeContextValue {
   color: ThemeColor;
@@ -33,7 +41,7 @@ function applyTheme(color: ThemeColor, mode: ThemeMode) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [color, setColorState] = useState<ThemeColor>(() =>
-    readStored(STORAGE_KEY_COLOR, ["purple", "blue"], "purple")
+    readStored(STORAGE_KEY_COLOR, ALL_THEME_COLORS, "purple")
   );
   const [mode, setModeState] = useState<ThemeMode>(() =>
     readStored(STORAGE_KEY_MODE, ["light", "dark"], "light")

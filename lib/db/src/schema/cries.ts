@@ -25,6 +25,8 @@ export const criesTable = pgTable("cries", {
   collaboratorRespondedAt: timestamp("collaborator_responded_at", { withTimezone: true }),
   photoPath: text("photo_path"),
   collaboratorPhotoPath: text("collaborator_photo_path"),
+  // Mililitros de lágrimas estimados para este lloro (ver fórmula en el api-server)
+  tearMl: doublePrecision("tear_ml"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

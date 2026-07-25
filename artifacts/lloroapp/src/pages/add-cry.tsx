@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { AlertCircle, Heart, MapPin, Navigation, X, Users } from "lucide-react";
+import { AlertCircle, Heart, MapPin, Navigation, X, Users, Search } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -126,6 +126,11 @@ export function AddCryPage() {
   const [collaboratorName, setCollaboratorName] = useState<string | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
 
+  // Modo misterio: 3 pistas + motivos impostores
+  const [mysteryEnabled, setMysteryEnabled] = useState(false);
+  const [clues, setClues] = useState<[string, string, string]>(["", "", ""]);
+  const [decoys, setDecoys] = useState<[string, string]>(["", ""]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -156,12 +161,38 @@ export function AddCryPage() {
     form.setValue("lng", undefined);
   }, [form]);
 
+  const mysteryReady =
+    !mysteryEnabled ||
+    (clues.every(c => c.trim().length > 0) && decoys.every(d => d.trim().length > 0));
+
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     setSubmitError(null);
+    if (mysteryEnabled) {
+      if (!values.reason?.trim()) {
+        setSubmitError("El modo misterio necesita que escribas el motivo real (¿Por qué lloraste?).");
+        return;
+      }
+      if (!mysteryReady) {
+        setSubmitError("Completa las 3 pistas y los 2 motivos impostores del misterio.");
+        return;
+      }
+    }
     createCry.mutate(
       { data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId ?? undefined, collaboratorHandle: collaboratorHandle ?? undefined, photoPath: photoPath ?? undefined } as any },
       {
-        onSuccess: (cry) => {
+        onSuccess: async (cry) => {
+          if (mysteryEnabled) {
+            try {
+              await fetch(`/api/cries/${cry.id}/mystery`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ clues: clues.map(c => c.trim()), decoys: decoys.map(d => d.trim()) }),
+              });
+            } catch {
+              // El lloro ya está guardado; el misterio se puede reintentar desde el detalle
+            }
+          }
           sessionStorage.setItem("lastCry", JSON.stringify({
             intensity: cry.intensity,
             cryType: cry.cryType,
@@ -381,6 +412,65 @@ export function AddCryPage() {
                   onChange={(h, n) => { setCollaboratorHandle(h); setCollaboratorName(n); }}
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Modo misterio */}
+          <div className="glass rounded-3xl overflow-hidden">
+            <div className="p-5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold flex items-center gap-2 mb-1">
+                    <Search className="w-4 h-4 text-primary" /> Modo misterio
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Oculta el motivo real tras 3 pistas y deja que el grupo lo adivine entre impostores.
+                  </p>
+                </div>
+                <Switch checked={mysteryEnabled} onCheckedChange={setMysteryEnabled} />
+              </div>
+
+              {mysteryEnabled && (
+                <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <p className="text-xs bg-primary/8 border border-primary/20 text-primary rounded-xl px-3 py-2">
+                    El motivo real será lo que escribas en «¿Por qué lloraste?». Nadie lo verá hasta que adivine.
+                  </p>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">3 pistas abstractas</p>
+                    {clues.map((clue, i) => (
+                      <Input
+                        key={i}
+                        value={clue}
+                        maxLength={80}
+                        onChange={e => setClues(prev => {
+                          const next = [...prev] as typeof clues;
+                          next[i] = e.target.value;
+                          return next;
+                        })}
+                        placeholder={["Ej. Olía a otoño…", "Ej. Sonaba una canción vieja…", "Ej. Había una silla vacía…"][i]}
+                        className="rounded-xl"
+                      />
+                    ))}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">2 motivos impostores</p>
+                    {decoys.map((decoy, i) => (
+                      <Input
+                        key={i}
+                        value={decoy}
+                        maxLength={120}
+                        onChange={e => setDecoys(prev => {
+                          const next = [...prev] as typeof decoys;
+                          next[i] = e.target.value;
+                          return next;
+                        })}
+                        placeholder={["Motivo falso pero creíble nº 1", "Motivo falso pero creíble nº 2"][i]}
+                        className="rounded-xl"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

@@ -914,8 +914,9 @@ export const ListNotificationsResponseItem = zod.object({
   "actorUserId": zod.number().nullish().describe('User who triggered the notification'),
   "actorName": zod.string().nullish(),
   "actorImageUrl": zod.string().nullish(),
-  "type": zod.string().describe('cry_photo_added | collaborator_photo_added'),
+  "type": zod.string().describe('cry_photo_added | collaborator_photo_added | badge_unlocked | reaction_received | mystery_guessed'),
   "cryId": zod.number().nullish(),
+  "meta": zod.string().nullish().describe('JSON string with extra data (badge name, reaction kind…)'),
   "readAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -928,6 +929,321 @@ export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem
 export const MarkNotificationsReadResponse = zod.object({
   "ok": zod.boolean().optional()
 })
+
+
+/**
+ * @summary Level, tear milliliters, streaks and featured badges for a user
+ */
+export const GetGamificationSummaryQueryParams = zod.object({
+  "userId": zod.coerce.number().optional()
+})
+
+export const GetGamificationSummaryResponse = zod.object({
+  "userId": zod.number(),
+  "totalMl": zod.number().describe('Total fictional tear milliliters (XP)'),
+  "level": zod.object({
+  "index": zod.number(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "minMl": zod.number(),
+  "nextName": zod.string().nullish(),
+  "nextMinMl": zod.number().nullish(),
+  "progress": zod.number().optional().describe('0..1 progress toward the next level')
+}),
+  "streaks": zod.object({
+  "dryCurrent": zod.number(),
+  "dryBest": zod.number(),
+  "monsoonCurrent": zod.number(),
+  "monsoonBest": zod.number()
+}),
+  "badgesUnlocked": zod.number(),
+  "badgesTotal": zod.number(),
+  "featuredBadges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "emoji": zod.string()
+})),
+  "gotas": zod.number().nullish().describe('Gota balance, only present when asking about yourself')
+})
+
+
+/**
+ * @summary Full badge catalog with unlock status for a user
+ */
+export const ListBadgesQueryParams = zod.object({
+  "userId": zod.coerce.number().optional()
+})
+
+export const ListBadgesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "emoji": zod.string(),
+  "category": zod.string(),
+  "unlockedAt": zod.coerce.date().nullish()
+})
+export const ListBadgesResponse = zod.array(ListBadgesResponseItem)
+
+
+/**
+ * @summary Choose up to 3 unlocked badges to show next to your avatar
+ */
+export const setFeaturedBadgesBodyBadgeIdsMax = 3;
+
+
+
+export const SetFeaturedBadgesBody = zod.object({
+  "badgeIds": zod.array(zod.string()).max(setFeaturedBadgesBodyBadgeIdsMax)
+})
+
+export const SetFeaturedBadgesResponse = zod.object({
+  "ok": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Featured badges for several users at once
+ */
+export const GetFeaturedBadgesQueryParams = zod.object({
+  "userIds": zod.coerce.string().describe('Comma-separated user ids')
+})
+
+export const GetFeaturedBadgesResponseItem = zod.object({
+  "userId": zod.number(),
+  "badges": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "emoji": zod.string()
+}))
+})
+export const GetFeaturedBadgesResponse = zod.array(GetFeaturedBadgesResponseItem)
+
+
+/**
+ * @summary My gota balance and recent transactions
+ */
+export const GetGotasResponse = zod.object({
+  "balance": zod.number(),
+  "transactions": zod.array(zod.object({
+  "id": zod.number(),
+  "amount": zod.number(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Unlockable items, their cost and whether I own them
+ */
+export const GetShopResponse = zod.object({
+  "balance": zod.number(),
+  "items": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "cost": zod.number(),
+  "owned": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Spend gotas to unlock a shop item
+ */
+export const PurchaseShopItemBody = zod.object({
+  "itemKey": zod.string()
+})
+
+export const PurchaseShopItemResponse = zod.object({
+  "ok": zod.boolean(),
+  "balance": zod.number()
+})
+
+
+/**
+ * @summary El Rincón del Charco — merged timeline of cries and drops
+ */
+export const GetFeedQueryParams = zod.object({
+  "limit": zod.coerce.number().optional(),
+  "offset": zod.coerce.number().optional()
+})
+
+export const GetFeedResponseItem = zod.object({
+  "kind": zod.enum(['cry', 'drop']),
+  "id": zod.number(),
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "userHandle": zod.string().nullish(),
+  "userImageUrl": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "content": zod.string().nullish().describe('Drop text (drops only)'),
+  "intensity": zod.number().nullish(),
+  "cryType": zod.string().nullish(),
+  "reason": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "occurredAt": zod.coerce.date().nullish(),
+  "tearMl": zod.number().nullish(),
+  "collaboratorUserId": zod.number().nullish(),
+  "reactions": zod.record(zod.string(), zod.number()).describe('Reaction kind → count'),
+  "myReactions": zod.array(zod.string()),
+  "mystery": zod.object({
+  "id": zod.number().optional(),
+  "totalGuesses": zod.number().optional(),
+  "iGuessed": zod.boolean().optional(),
+  "isMine": zod.boolean().optional()
+}).nullish()
+})
+export const GetFeedResponse = zod.array(GetFeedResponseItem)
+
+
+/**
+ * @summary Post a short "gota" status to the feed
+ */
+export const createDropBodyContentMax = 280;
+
+
+
+export const CreateDropBody = zod.object({
+  "content": zod.string().max(createDropBodyContentMax)
+})
+
+export const CreateDropResponse = zod.object({
+  "id": zod.number().optional()
+})
+
+
+/**
+ * @summary React to a cry or drop (pañuelo, abrazo, yo también, premium)
+ */
+export const SendReactionBody = zod.object({
+  "targetType": zod.enum(['cry', 'drop']),
+  "targetId": zod.number(),
+  "kind": zod.enum(['panuelo', 'abrazo', 'yotambien', 'panuelo_seda', 'panuelo_oro'])
+})
+
+export const SendReactionResponse = zod.object({
+  "ok": zod.boolean(),
+  "active": zod.boolean().describe('Whether the reaction is present after the call (toggles)'),
+  "balance": zod.number().nullish().describe('New gota balance (present for premium reactions)')
+})
+
+
+/**
+ * @summary Turn a cry into a deduction mystery with 3 clues and decoy reasons
+ */
+export const CreateCryMysteryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const createCryMysteryBodyCluesMin = 3;
+export const createCryMysteryBodyCluesMax = 3;
+
+export const createCryMysteryBodyDecoysMin = 2;
+export const createCryMysteryBodyDecoysMax = 4;
+
+
+
+export const CreateCryMysteryBody = zod.object({
+  "clues": zod.array(zod.string()).min(createCryMysteryBodyCluesMin).max(createCryMysteryBodyCluesMax),
+  "decoys": zod.array(zod.string()).min(createCryMysteryBodyDecoysMin).max(createCryMysteryBodyDecoysMax)
+})
+
+export const CreateCryMysteryResponse = zod.object({
+  "id": zod.number(),
+  "cryId": zod.number(),
+  "isMine": zod.boolean(),
+  "clues": zod.array(zod.string()),
+  "options": zod.array(zod.object({
+  "index": zod.number(),
+  "text": zod.string()
+})),
+  "myGuessIndex": zod.number().nullish(),
+  "correctIndex": zod.number().nullish().describe('Only revealed to the owner or after guessing'),
+  "totalGuesses": zod.number(),
+  "correctGuesses": zod.number(),
+  "guesses": zod.array(zod.object({
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "isCorrect": zod.boolean()
+})).optional()
+})
+
+
+/**
+ * @summary Mystery attached to a cry (options hidden until you guess)
+ */
+export const GetCryMysteryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCryMysteryResponse = zod.object({
+  "id": zod.number(),
+  "cryId": zod.number(),
+  "isMine": zod.boolean(),
+  "clues": zod.array(zod.string()),
+  "options": zod.array(zod.object({
+  "index": zod.number(),
+  "text": zod.string()
+})),
+  "myGuessIndex": zod.number().nullish(),
+  "correctIndex": zod.number().nullish().describe('Only revealed to the owner or after guessing'),
+  "totalGuesses": zod.number(),
+  "correctGuesses": zod.number(),
+  "guesses": zod.array(zod.object({
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "isCorrect": zod.boolean()
+})).optional()
+})
+
+
+/**
+ * @summary Submit your guess for a mystery
+ */
+export const GuessMysteryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GuessMysteryBody = zod.object({
+  "optionIndex": zod.number()
+})
+
+export const GuessMysteryResponse = zod.object({
+  "id": zod.number(),
+  "cryId": zod.number(),
+  "isMine": zod.boolean(),
+  "clues": zod.array(zod.string()),
+  "options": zod.array(zod.object({
+  "index": zod.number(),
+  "text": zod.string()
+})),
+  "myGuessIndex": zod.number().nullish(),
+  "correctIndex": zod.number().nullish().describe('Only revealed to the owner or after guessing'),
+  "totalGuesses": zod.number(),
+  "correctGuesses": zod.number(),
+  "guesses": zod.array(zod.object({
+  "userId": zod.number(),
+  "userName": zod.string(),
+  "isCorrect": zod.boolean()
+})).optional()
+})
+
+
+/**
+ * @summary Anonymous aggregated map of recent crying hotspots
+ */
+export const GetTearMapQueryParams = zod.object({
+  "days": zod.coerce.number().optional()
+})
+
+export const GetTearMapResponseItem = zod.object({
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "count": zod.number(),
+  "lastAt": zod.coerce.date()
+})
+export const GetTearMapResponse = zod.array(GetTearMapResponseItem)
 
 
 /**

@@ -1,8 +1,8 @@
 import "leaflet/dist/leaflet.css";
 import { useState, useMemo } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from "react-leaflet";
 import L from "leaflet";
-import { useListCries, useGetMe, useListUsers } from "@workspace/api-client-react";
+import { useListCries, useGetMe, useListUsers, useGetTearMap, getGetTearMapQueryKey } from "@workspace/api-client-react";
 import type { Cry } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -325,10 +325,15 @@ function FilterPanel({
 export function MapPage() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [anonMode, setAnonMode] = useState(false);
 
   const { data: me } = useGetMe();
   const { data: users } = useListUsers();
   const { data: allCries = [] } = useListCries({ limit: 1000 });
+  const { data: tearMap = [] } = useGetTearMap(
+    { days: 30 },
+    { query: { queryKey: getGetTearMapQueryKey({ days: 30 }), enabled: anonMode, refetchInterval: 60_000 } },
+  );
 
   const filtered = useMemo(
     () => applyFilters(allCries as (Cry & { userName?: string })[], filters, me?.id),
@@ -360,14 +365,23 @@ export function MapPage() {
               {(["personal", "group"] as const).map((m) => (
                 <button
                   key={m}
-                  onClick={() => setFilters({ ...DEFAULT_FILTERS, mode: m })}
+                  onClick={() => { setAnonMode(false); setFilters({ ...DEFAULT_FILTERS, mode: m }); }}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-                    filters.mode === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+                    !anonMode && filters.mode === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
                   }`}
                 >
                   {m === "personal" ? <><User className="w-3.5 h-3.5" /> Personal</> : <><Users className="w-3.5 h-3.5" /> Grupo</>}
                 </button>
               ))}
+              <button
+                onClick={() => setAnonMode(true)}
+                title="Mapa de Lágrimas: zonas calientes anónimas de los últimos 30 días"
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  anonMode ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+                }`}
+              >
+                🌧️ Anónimo
+              </button>
             </div>
           </div>
           <div className="p-5 flex-1">
@@ -388,14 +402,22 @@ export function MapPage() {
                 {(["personal", "group"] as const).map((m) => (
                   <button
                     key={m}
-                    onClick={() => setFilters({ ...DEFAULT_FILTERS, mode: m })}
+                    onClick={() => { setAnonMode(false); setFilters({ ...DEFAULT_FILTERS, mode: m }); }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                      filters.mode === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                      !anonMode && filters.mode === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {m === "personal" ? "Yo" : "Grupo"}
                   </button>
                 ))}
+                <button
+                  onClick={() => setAnonMode(true)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    anonMode ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  🌧️
+                </button>
               </div>
               <button
                 onClick={() => setFiltersOpen(!filtersOpen)}
@@ -419,11 +441,23 @@ export function MapPage() {
 
           {/* Stats bar */}
           <div className="flex items-center gap-3 px-4 py-2 bg-background/80 backdrop-blur-sm border-b text-xs text-muted-foreground shrink-0">
-            <span className="font-medium text-foreground">{filtered.length} lloros</span>
-            <span>·</span>
-            <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {mapped.length} en el mapa</span>
-            <span>·</span>
-            <span>{unmapped.length} sin ubicación</span>
+            {anonMode ? (
+              <>
+                <span className="font-medium text-foreground">🌧️ Mapa de Lágrimas anónimo</span>
+                <span>·</span>
+                <span>{tearMap.reduce((acc, p) => acc + p.count, 0)} lloros en 30 días</span>
+                <span>·</span>
+                <span>{tearMap.length} zonas</span>
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-foreground">{filtered.length} lloros</span>
+                <span>·</span>
+                <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-primary" /> {mapped.length} en el mapa</span>
+                <span>·</span>
+                <span>{unmapped.length} sin ubicación</span>
+              </>
+            )}
             {activeFilterCount > 0 && (
               <>
                 <span>·</span>
@@ -449,7 +483,7 @@ export function MapPage() {
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
-              {mapped.map((cry) => (
+              {!anonMode && mapped.map((cry) => (
                 <Marker
                   key={cry.id}
                   position={[cry.lat!, cry.lng!]}
@@ -460,11 +494,29 @@ export function MapPage() {
                   </Popup>
                 </Marker>
               ))}
+
+              {/* Nubes de lluvia anónimas */}
+              {anonMode && tearMap.map((p, i) => (
+                <CircleMarker
+                  key={i}
+                  center={[p.lat, p.lng]}
+                  radius={Math.min(36, 12 + p.count * 4)}
+                  pathOptions={{ color: "#6366f1", weight: 1, fillColor: "#818cf8", fillOpacity: 0.35 }}
+                >
+                  <Popup>
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontSize: 22 }}>🌧️</div>
+                      <strong>{p.count} {p.count === 1 ? "lloro" : "lloros"}</strong> por esta zona
+                      <div style={{ fontSize: 11, color: "#666" }}>en los últimos 30 días · anónimo</div>
+                    </div>
+                  </Popup>
+                </CircleMarker>
+              ))}
             </MapContainer>
           </div>
 
           {/* Unmapped cries */}
-          {unmapped.length > 0 && (
+          {!anonMode && unmapped.length > 0 && (
             <div className="shrink-0 bg-card border-t">
               <div className="px-4 py-3">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -504,7 +556,7 @@ export function MapPage() {
           )}
 
           {/* Empty state */}
-          {filtered.length === 0 && (
+          {!anonMode && filtered.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="bg-background/90 backdrop-blur-sm rounded-2xl p-6 text-center shadow-lg pointer-events-auto">
                 <p className="text-4xl mb-2">🗺️</p>

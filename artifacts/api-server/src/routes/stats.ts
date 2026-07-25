@@ -325,4 +325,33 @@ router.get("/overview", async (req, res) => {
   }
 });
 
+// GET /api/stats/tear-map — mapa de lágrimas anónimo y agregado
+// Redondea las coordenadas a ~1 km y devuelve solo recuentos, sin usuarios.
+router.get("/tear-map", async (req, res) => {
+  try {
+    const days = Math.min(parseInt(req.query.days as string) || 30, 365);
+    const since = new Date(Date.now() - days * 86_400_000);
+
+    const rows = await db
+      .select({
+        lat: sql<number>`round(${criesTable.lat}::numeric, 2)::float`.as("lat"),
+        lng: sql<number>`round(${criesTable.lng}::numeric, 2)::float`.as("lng"),
+        count: sql<number>`count(*)::int`.as("count"),
+        lastAt: sql<string>`max(${criesTable.occurredAt})`.as("lastAt"),
+      })
+      .from(criesTable)
+      .where(and(
+        gte(criesTable.occurredAt, since),
+        isNotNull(criesTable.lat),
+        isNotNull(criesTable.lng),
+      ))
+      .groupBy(sql`round(${criesTable.lat}::numeric, 2)`, sql`round(${criesTable.lng}::numeric, 2)`);
+
+    res.json(rows);
+  } catch (err) {
+    (req as any).log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;

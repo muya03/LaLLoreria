@@ -8,6 +8,8 @@ export const notificationsTable = pgTable("notifications", {
   actorUserId: integer("actor_user_id"),
   type: text("type").notNull(),
   cryId: integer("cry_id"),
+  // JSON opcional con datos extra (badgeId, kind de reacción, etc.)
+  meta: text("meta"),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

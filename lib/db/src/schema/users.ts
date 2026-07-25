@@ -9,6 +9,8 @@ export const usersTable = pgTable("users", {
   email: text("email").notNull(),
   imageUrl: text("image_url"),
   handle: text("handle").unique(),
+  // JSON array de hasta 3 badge ids que el usuario muestra junto a su avatar
+  featuredBadges: text("featured_badges"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

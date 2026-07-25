@@ -40,7 +40,16 @@
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
 | 📸 Foto de perfil | Subida de foto directamente desde el perfil, sincronizada con Clerk |
 | 📷 Foto del lloro | Cada lloro puede llevar una foto del momento (cámara o galería); en lloros colaborativos el colaborador puede añadir la suya al responder |
-| 🔔 Notificaciones | Campanita in-app que avisa cuando alguien añade una foto a un lloro compartido contigo |
+| 🔔 Notificaciones | Campanita in-app: fotos compartidas, reacciones, insignias y misterios |
+| 🏅 El Arte de Llorar | 100 insignias literarias desbloqueables; elige 3 para lucirlas junto a tu avatar en los grupos |
+| 🧪 Niveles de deshidratación | XP en mililitros de lágrimas: de Llorica Amateur a Diluvio Universal |
+| 🌵🌧️ Rachas bipolares | Premia la Sequía (días sin llorar) y la Temporada de Monzones (días llorando) |
+| 🕵️ Modo misterio | Registra un lloro con 3 pistas y motivos impostores; el grupo deduce el real |
+| 🫧 El Rincón del Charco | Feed social con "gotas" (estados) y reacciones: pañuelos, abrazos y "yo también" (+5 ml) |
+| 🗺️ Mapa de Lágrimas | Heatmap anónimo y agregado de zonas calientes de llanto (últimos 30 días) |
+| 💧 Gotas | Moneda virtual: se gana llorando, consolando y jugando; se gasta en temas y pañuelos premium |
+| 🎨 Temas premium | Rojo Pasión, Amarillo Sol y Verde Esperanza, desbloqueables con gotas (150 c/u) |
+| 🎀 Pañuelos premium | Pañuelo de seda (25 💧) y de oro (60 💧) para lloros de proporciones épicas |
 
 ---
 
@@ -256,6 +265,7 @@ CREATE TABLE cries (
   collaborator_responded_at   TIMESTAMPTZ,          -- Cuándo respondió el colaborador
   photo_path                  TEXT,                 -- Ruta en object storage de la foto del dueño
   collaborator_photo_path     TEXT,                 -- Ruta en object storage de la foto del colaborador
+  tear_ml                     DOUBLE PRECISION,     -- Mililitros de lágrimas estimados (XP)
   created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
@@ -273,6 +283,31 @@ CREATE TABLE notifications (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
+
+### Tablas de gamificación
+
+```sql
+CREATE TABLE user_badges       (id SERIAL PK, user_id INT, badge_id TEXT, unlocked_at TIMESTAMPTZ, UNIQUE(user_id, badge_id));
+CREATE TABLE drops             (id SERIAL PK, user_id INT, content TEXT, created_at TIMESTAMPTZ);
+CREATE TABLE reactions         (id SERIAL PK, user_id INT, target_type TEXT, target_id INT, kind TEXT, created_at TIMESTAMPTZ, UNIQUE(user_id, target_type, target_id, kind));
+CREATE TABLE gota_transactions (id SERIAL PK, user_id INT, amount INT, reason TEXT, created_at TIMESTAMPTZ);
+CREATE TABLE user_unlocks      (id SERIAL PK, user_id INT, item_key TEXT, created_at TIMESTAMPTZ, UNIQUE(user_id, item_key));
+CREATE TABLE cry_mysteries     (id SERIAL PK, cry_id INT UNIQUE, user_id INT, clue_1..3 TEXT, options TEXT /* JSON */, created_at TIMESTAMPTZ);
+CREATE TABLE mystery_guesses   (id SERIAL PK, mystery_id INT, user_id INT, option_index INT, is_correct BOOL, created_at TIMESTAMPTZ, UNIQUE(mystery_id, user_id));
+-- users añade featured_badges TEXT (JSON con hasta 3 badge ids)
+-- notifications añade meta TEXT (JSON con datos extra)
+```
+
+> El catálogo de las 100 insignias no vive en la BD: está en `artifacts/api-server/src/lib/badges.ts` y se evalúa tras cada acción relevante.
+
+### La fórmula de los mililitros
+
+```
+ml = (0.6 + 0.14 × intensidad) × min(duración_min, 240) + 1.5 × intensidad
+```
+
+- Sin duración indicada se asumen 10 minutos; cada «yo también» recibido suma 5 ml.
+- Niveles: Llorica Amateur (0) → Puchero Tímido (120) → Ojos Vidriosos (350) → Magdalena (800) → Fuente de Suspiros (1.600) → Corazón Roto (3.000) → Valle de Lágrimas (5.500) → Tormenta con Nombre Propio (9.000) → Monzón Emocional (15.000) → Diluvio Universal (25.000 ml).
 
 ### Tipos de lloro predefinidos
 - Tristeza
@@ -317,6 +352,20 @@ Todos los endpoints están bajo el prefijo `/api`.
 | GET | `/api/storage/objects/*` | — | Servir fotos subidas desde object storage |
 | GET | `/api/notifications` | ✅ | Mis notificaciones (más recientes primero) |
 | POST | `/api/notifications/mark-read` | ✅ | Marcar todas mis notificaciones como leídas |
+| GET | `/api/gamification/summary` | — | Nivel, ml, rachas e insignias destacadas de un usuario |
+| GET | `/api/gamification/badges` | — | Catálogo de 100 insignias con estado de desbloqueo |
+| PUT | `/api/gamification/featured-badges` | ✅ | Elegir hasta 3 insignias para mostrar junto al avatar |
+| GET | `/api/gamification/featured` | — | Insignias destacadas de varios usuarios (userIds=1,2,3) |
+| GET | `/api/gamification/gotas` | ✅ | Saldo de gotas y últimas transacciones |
+| GET | `/api/gamification/shop` | ✅ | Tienda de desbloqueos (temas premium) |
+| POST | `/api/gamification/shop/unlock` | ✅ | Gastar gotas para desbloquear un artículo |
+| GET | `/api/feed` | ✅ | El Rincón del Charco: lloros + gotas con reacciones |
+| POST | `/api/drops` | ✅ | Publicar una "gota" (estado de hasta 280 caracteres) |
+| POST | `/api/reactions` | ✅ | Reaccionar: pañuelo, abrazo, yo también o pañuelo premium |
+| POST | `/api/cries/:id/mystery` | ✅ | Convertir un lloro propio en misterio (3 pistas + impostores) |
+| GET | `/api/cries/:id/mystery` | ✅ | Ver un misterio (la respuesta se oculta hasta adivinar) |
+| POST | `/api/mysteries/:id/guess` | ✅ | Enviar tu deducción a un misterio |
+| GET | `/api/stats/tear-map` | — | Mapa de Lágrimas: zonas calientes anónimas y agregadas |
 | GET | `/api/stats/heatmap` | — | Datos de mapa de calor por día |
 | GET | `/api/stats/trends` | — | Análisis de tendencias |
 | GET | `/api/stats/wrapped` | — | Resumen anual Cry Wrapped |

@@ -8,3 +8,4 @@ export * from "./group-members";
 export * from "./group-invitations";
 export * from "./group-messages";
 export * from "./notifications";
+export * from "./gamification";
