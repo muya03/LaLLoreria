@@ -905,3 +905,23 @@ export const DeclineInvitationResponse = zod.object({
 })
 
 
+/**
+ * @summary Request a presigned URL for uploading a file to object storage
+ */
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().describe('Presigned URL the client PUTs the file to'),
+  "objectPath": zod.string().describe('Normalized object path to store alongside the entity'),
+  "metadata": zod.object({
+  "name": zod.string().optional(),
+  "size": zod.number().optional(),
+  "contentType": zod.string().optional()
+}).optional()
+})
+
+

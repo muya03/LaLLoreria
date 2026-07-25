@@ -131,6 +131,9 @@ export function DashboardPage() {
                         {" · "}<span className="font-semibold">{cry.userName}</span>
                       </p>
                     </div>
+                    {(cry as any).photoPath && (
+                      <img src={`/api/storage${(cry as any).photoPath}`} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                    )}
                     <ChevronRight className="w-4 h-4 text-muted-foreground/40 shrink-0" />
                   </div>
                 </Link>
@@ -184,6 +187,9 @@ export function DashboardPage() {
                       {cry.reason ? ` · ${cry.reason}` : ""}
                     </p>
                   </div>
+                  {(cry as any).photoPath && (
+                    <img src={`/api/storage${(cry as any).photoPath}`} alt="" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+                  )}
                   <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-muted-foreground/70 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
               </Link>

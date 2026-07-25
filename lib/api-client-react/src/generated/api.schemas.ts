@@ -424,6 +424,26 @@ export interface UpdateMemberRoleInput {
   role: UpdateMemberRoleInputRole;
 }
 
+export interface UploadRequestInput {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export type UploadUrlResultMetadata = {
+  name?: string;
+  size?: number;
+  contentType?: string;
+};
+
+export interface UploadUrlResult {
+  /** Presigned URL the client PUTs the file to */
+  uploadURL: string;
+  /** Normalized object path to store alongside the entity */
+  objectPath: string;
+  metadata?: UploadUrlResultMetadata;
+}
+
 export type CheckHandleParams = {
 handle: string;
 };

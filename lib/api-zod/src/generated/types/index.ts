@@ -53,5 +53,8 @@ export * from './updateGroupMemberRole200';
 export * from './updateMeInput';
 export * from './updateMemberRoleInput';
 export * from './updateMemberRoleInputRole';
+export * from './uploadRequestInput';
+export * from './uploadUrlResult';
+export * from './uploadUrlResultMetadata';
 export * from './user';
 export * from './wrappedSummary';

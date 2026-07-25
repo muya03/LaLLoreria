@@ -8,7 +8,8 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useGetCry, useUpdateCry, useGetMe, useListUsers, useRespondAsCollaborator, getGetCryQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
   Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage,
@@ -18,9 +19,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ArrowLeft, Edit2, Heart, Link2, MapPin, Navigation, Users, X, Check } from "lucide-react";
+import { AlertCircle, ArrowLeft, Camera, Edit2, Heart, Link2, MapPin, Navigation, Users, X, Check } from "lucide-react";
 import { CryTypePicker } from "@/components/cry-type-picker";
 import { CryLinkPicker } from "@/components/cry-link-picker";
+import { PhotoPicker } from "@/components/photo-picker";
 
 const INTENSITY_EMOJI = (val: number) => {
   if (val <= 2) return "🥲";
@@ -129,17 +131,21 @@ export function CryDetailPage() {
   const [showMap, setShowMap] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: cry, isLoading } = useGetCry(id);
   const { data: me } = useGetMe();
   const { data: users } = useListUsers();
   const updateCry = useUpdateCry();
   const respondAsCollaborator = useRespondAsCollaborator();
 
+  const [editPhotoPath, setEditPhotoPath] = useState<string | null>(null);
+
   const [collabNote, setCollabNote] = useState("");
   const [collabSameLocation, setCollabSameLocation] = useState<boolean | null>(null);
   const [collabLat, setCollabLat] = useState<number | undefined>();
   const [collabLng, setCollabLng] = useState<number | undefined>();
   const [collabShowMap, setCollabShowMap] = useState(false);
+  const [collabPhotoPath, setCollabPhotoPath] = useState<string | null>(null);
   const [collabSubmitError, setCollabSubmitError] = useState<string | null>(null);
   const [collabSaveSuccess, setCollabSaveSuccess] = useState(false);
 
@@ -166,6 +172,7 @@ export function CryDetailPage() {
         lng: (cry as any).lng ?? undefined,
         relatedCryId: (cry as any).relatedCryId ?? null,
       });
+      setEditPhotoPath((cry as any).photoPath ?? null);
     }
   }, [cry, form]);
 
@@ -199,15 +206,19 @@ export function CryDetailPage() {
         lng: (cry as any).lng ?? undefined,
         relatedCryId: (cry as any).relatedCryId ?? null,
       });
+      setEditPhotoPath((cry as any).photoPath ?? null);
     }
   }
 
   const onSubmit = (values: FormValues) => {
     setSubmitError(null);
     updateCry.mutate(
-      { id, data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId } as any },
+      { id, data: { ...values, occurredAt: new Date(values.occurredAt).toISOString(), relatedCryId: relatedCryId, photoPath: editPhotoPath } as any },
       {
-        onSuccess: () => { setIsEditing(false); setSaveSuccess(true); setTimeout(() => setSaveSuccess(false), 3000); },
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetCryQueryKey(id) });
+          setIsEditing(false); setSaveSuccess(true); setTimeout(() => setSaveSuccess(false), 3000);
+        },
         onError: (err: unknown) => {
           setSubmitError((err as { message?: string })?.message ?? "Error al guardar");
         },
@@ -289,6 +300,49 @@ export function CryDetailPage() {
               )}
             </div>
           </div>
+
+          {/* Fotos del momento */}
+          {(() => {
+            const ownerPhoto = (cry as any).photoPath as string | null;
+            const collabPhoto = (cry as any).collaboratorPhotoPath as string | null;
+            if (!ownerPhoto && !collabPhoto) return null;
+            const cu = (cry as any).collaboratorUser as { name: string } | null;
+            const both = !!ownerPhoto && !!collabPhoto;
+            const isCollaborative = (cry as any).collaboratorUserId != null;
+            return (
+              <div className="glass rounded-3xl overflow-hidden">
+                <div className="p-5 space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5" /> {both ? "Fotos del momento" : "Foto del momento"}
+                  </p>
+                  <div className={both ? "grid grid-cols-2 gap-3" : ""}>
+                    {ownerPhoto && (
+                      <figure className="space-y-1.5">
+                        <img
+                          src={`/api/storage${ownerPhoto}`}
+                          alt={`Foto de ${cry.userName}`}
+                          className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
+                        />
+                        {isCollaborative && (
+                          <figcaption className="text-xs text-muted-foreground text-center font-medium">{cry.userName}</figcaption>
+                        )}
+                      </figure>
+                    )}
+                    {collabPhoto && (
+                      <figure className="space-y-1.5">
+                        <img
+                          src={`/api/storage${collabPhoto}`}
+                          alt={`Foto de ${cu?.name ?? "colaborador"}`}
+                          className={`w-full rounded-2xl object-cover bg-muted ${both ? "aspect-square" : "max-h-96"}`}
+                        />
+                        <figcaption className="text-xs text-muted-foreground text-center font-medium">{cu?.name ?? "Colaborador"}</figcaption>
+                      </figure>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Details */}
           <div className="glass rounded-3xl overflow-hidden">
@@ -460,6 +514,7 @@ export function CryDetailPage() {
             const existingNote = (cry as any).collaboratorNote as string | null;
             const existingLat = (cry as any).collaboratorLat as number | null;
             const existingLng = (cry as any).collaboratorLng as number | null;
+            const existingPhotoPath = (cry as any).collaboratorPhotoPath as string | null;
 
             const handleSubmit = () => {
               setCollabSubmitError(null);
@@ -468,9 +523,12 @@ export function CryDetailPage() {
                 return;
               }
               respondAsCollaborator.mutate(
-                { id, data: { note: collabNote || null, sameLocation: collabSameLocation, lat: collabLat, lng: collabLng } as any },
+                { id, data: { note: collabNote || null, sameLocation: collabSameLocation, lat: collabLat, lng: collabLng, collaboratorPhotoPath: collabPhotoPath } as any },
                 {
-                  onSuccess: () => { setCollabSaveSuccess(true); setTimeout(() => setCollabSaveSuccess(false), 3000); },
+                  onSuccess: () => {
+                    queryClient.invalidateQueries({ queryKey: getGetCryQueryKey(id) });
+                    setCollabSaveSuccess(true); setTimeout(() => setCollabSaveSuccess(false), 3000);
+                  },
                   onError: (e: unknown) => setCollabSubmitError((e as { message?: string })?.message ?? "Error al guardar"),
                 }
               );
@@ -499,6 +557,10 @@ export function CryDetailPage() {
                       <button type="button" onClick={() => {
                         setCollabSameLocation(existingSameLocation);
                         setCollabNote(existingNote ?? "");
+                        setCollabPhotoPath(existingPhotoPath);
+                        if (existingSameLocation === false && existingLat != null && existingLng != null) {
+                          setCollabLat(existingLat); setCollabLng(existingLng);
+                        }
                         setCollabSaveSuccess(true);
                       }} className="text-xs text-primary font-semibold hover:underline mt-1">
                         Editar respuesta
@@ -546,6 +608,12 @@ export function CryDetailPage() {
                           placeholder="¿Cómo viviste tú ese momento?"
                           className="resize-none h-20 rounded-xl"
                         />
+                      </div>
+
+                      {/* Foto */}
+                      <div>
+                        <p className="text-sm font-medium mb-1.5">Tu foto del momento (opcional)</p>
+                        <PhotoPicker value={collabPhotoPath} onChange={setCollabPhotoPath} label="Añadir tu foto" />
                       </div>
 
                       {collabSubmitError && (
@@ -724,6 +792,14 @@ export function CryDetailPage() {
                     <FormMessage />
                   </FormItem>
                 )} />
+              </div>
+            </div>
+
+            {/* Foto */}
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="p-5 space-y-3">
+                <p className="text-sm font-semibold">📷 Foto del momento <span className="text-muted-foreground font-normal">(opcional)</span></p>
+                <PhotoPicker value={editPhotoPath} onChange={setEditPhotoPath} />
               </div>
             </div>
 
