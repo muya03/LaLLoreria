@@ -39,6 +39,8 @@
 | 👥 Estadísticas de grupo | Vista compartida con todos los miembros |
 | 👤 Perfiles públicos | Cada usuario tiene su perfil con su historial |
 | 📸 Foto de perfil | Subida de foto directamente desde el perfil, sincronizada con Clerk |
+| 📷 Foto del lloro | Cada lloro puede llevar una foto del momento (cámara o galería); en lloros colaborativos el colaborador puede añadir la suya al responder |
+| 🔔 Notificaciones | Campanita in-app que avisa cuando alguien añade una foto a un lloro compartido contigo |
 
 ---
 
@@ -232,18 +234,43 @@ CREATE TABLE users (
 
 ```sql
 CREATE TABLE cries (
-  id               SERIAL PRIMARY KEY,
-  user_id          INTEGER NOT NULL REFERENCES users(id),
-  intensity        INTEGER NOT NULL,        -- 1 a 10
-  occurred_at      TIMESTAMPTZ NOT NULL,    -- Cuándo ocurrió el lloro
-  duration_minutes INTEGER,                 -- Duración en minutos (opcional)
-  reason           TEXT,                    -- Razón breve (opcional)
-  location         TEXT,                    -- Dónde estabas (opcional)
-  was_alone        BOOLEAN,                 -- ¿Estabas solo/a?
-  cry_type         TEXT,                    -- Tristeza | Estrés | Felicidad | …
-  trigger          TEXT,                    -- Qué lo detonó
-  notes            TEXT,                    -- Notas libres
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  id                          SERIAL PRIMARY KEY,
+  user_id                     INTEGER NOT NULL REFERENCES users(id),
+  intensity                   INTEGER NOT NULL,     -- 1 a 10
+  occurred_at                 TIMESTAMPTZ NOT NULL, -- Cuándo ocurrió el lloro
+  duration_minutes            INTEGER,              -- Duración en minutos (opcional)
+  reason                      TEXT,                 -- Razón breve (opcional)
+  location                    TEXT,                 -- Dónde estabas (opcional)
+  lat                         DOUBLE PRECISION,     -- Latitud (opcional)
+  lng                         DOUBLE PRECISION,     -- Longitud (opcional)
+  was_alone                   BOOLEAN,              -- ¿Estabas solo/a?
+  cry_type                    TEXT,                 -- Tristeza | Estrés | Felicidad | …
+  trigger                     TEXT,                 -- Qué lo detonó
+  notes                       TEXT,                 -- Notas libres
+  related_cry_id              INTEGER,              -- Lloro vinculado (opcional)
+  collaborator_user_id        INTEGER,              -- Usuario invitado al lloro colaborativo
+  collaborator_note           TEXT,                 -- Nota del colaborador
+  collaborator_same_location  BOOLEAN,              -- ¿Estaba en el mismo sitio?
+  collaborator_lat            DOUBLE PRECISION,     -- Latitud del colaborador
+  collaborator_lng            DOUBLE PRECISION,     -- Longitud del colaborador
+  collaborator_responded_at   TIMESTAMPTZ,          -- Cuándo respondió el colaborador
+  photo_path                  TEXT,                 -- Ruta en object storage de la foto del dueño
+  collaborator_photo_path     TEXT,                 -- Ruta en object storage de la foto del colaborador
+  created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### Tabla `notifications`
+
+```sql
+CREATE TABLE notifications (
+  id             SERIAL PRIMARY KEY,
+  user_id        INTEGER NOT NULL,  -- Destinatario
+  actor_user_id  INTEGER,           -- Quién generó la notificación
+  type           TEXT NOT NULL,     -- cry_photo_added | collaborator_photo_added
+  cry_id         INTEGER,           -- Lloro relacionado
+  read_at        TIMESTAMPTZ,       -- NULL = sin leer
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
@@ -280,10 +307,16 @@ Todos los endpoints están bajo el prefijo `/api`.
 | GET | `/api/users` | — | Lista todos los usuarios del grupo |
 | GET | `/api/users/:userId` | — | Perfil público de un usuario |
 | GET | `/api/cries` | — | Lista de lloros (con filtros de userId, limit, offset) |
-| POST | `/api/cries` | ✅ | Registrar un nuevo lloro |
+| POST | `/api/cries` | ✅ | Registrar un nuevo lloro (acepta `photoPath` y `collaboratorHandle`) |
+| GET | `/api/cries/shared-with-me` | ✅ | Lloros donde soy colaborador |
 | GET | `/api/cries/:id` | — | Obtener un lloro por ID |
-| PATCH | `/api/cries/:id` | ✅ | Editar un lloro propio |
+| PATCH | `/api/cries/:id` | ✅ | Editar un lloro propio (incluida su foto) |
+| PATCH | `/api/cries/:id/collaborator` | ✅ | Responder como colaborador (nota, ubicación y foto) |
 | DELETE | `/api/cries/:id` | ✅ | Eliminar un lloro propio |
+| POST | `/api/storage/uploads/request-url` | — | Obtener URL prefirmada para subir una foto |
+| GET | `/api/storage/objects/*` | — | Servir fotos subidas desde object storage |
+| GET | `/api/notifications` | ✅ | Mis notificaciones (más recientes primero) |
+| POST | `/api/notifications/mark-read` | ✅ | Marcar todas mis notificaciones como leídas |
 | GET | `/api/stats/heatmap` | — | Datos de mapa de calor por día |
 | GET | `/api/stats/trends` | — | Análisis de tendencias |
 | GET | `/api/stats/wrapped` | — | Resumen anual Cry Wrapped |

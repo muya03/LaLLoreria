@@ -1,10 +1,24 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db, criesTable, usersTable } from "@workspace/db";
+import { db, criesTable, usersTable, notificationsTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { CreateCryBody, UpdateCryBody } from "@workspace/api-zod";
 
 const router = Router();
+
+async function notifyPhotoAdded(opts: { recipientId: number; actorId: number; type: "cry_photo_added" | "collaborator_photo_added"; cryId: number; log: any }) {
+  try {
+    await db.insert(notificationsTable).values({
+      userId: opts.recipientId,
+      actorUserId: opts.actorId,
+      type: opts.type,
+      cryId: opts.cryId,
+    });
+  } catch (err) {
+    // La notificación nunca debe romper la operación principal
+    opts.log.error({ err }, "Failed to create photo notification");
+  }
+}
 
 function requireAuth(req: any, res: any, next: any) {
   const auth = getAuth(req);
@@ -131,6 +145,10 @@ router.post("/", requireAuth, async (req: any, res): Promise<void> => {
       photoPath: photoPath ?? null,
     }).returning();
 
+    if (collaboratorUserId && photoPath) {
+      await notifyPhotoAdded({ recipientId: collaboratorUserId, actorId: dbUser.id, type: "cry_photo_added", cryId: inserted[0].id, log: req.log });
+    }
+
     res.status(201).json({ ...inserted[0], userName: dbUser.name });
   } catch (err) {
     req.log.error(err);
@@ -216,6 +234,11 @@ router.patch("/:id/collaborator", requireAuth, async (req: any, res): Promise<vo
     if (collabPhoto !== undefined) updates.collaboratorPhotoPath = collabPhoto ?? null;
 
     const updated = await db.update(criesTable).set(updates).where(eq(criesTable.id, id)).returning();
+
+    if (typeof collabPhoto === "string" && collabPhoto && collabPhoto !== cry[0].collaboratorPhotoPath) {
+      await notifyPhotoAdded({ recipientId: cry[0].userId, actorId: dbUser.id, type: "collaborator_photo_added", cryId: id, log: req.log });
+    }
+
     res.json(updated[0]);
   } catch (err) {
     req.log.error(err);
@@ -258,6 +281,11 @@ router.patch("/:id", requireAuth, async (req: any, res): Promise<void> => {
     if (d.photoPath !== undefined) updateData.photoPath = d.photoPath;
 
     const updated = await db.update(criesTable).set(updateData).where(eq(criesTable.id, id)).returning();
+
+    if (existing[0].collaboratorUserId && typeof d.photoPath === "string" && d.photoPath && d.photoPath !== existing[0].photoPath) {
+      await notifyPhotoAdded({ recipientId: existing[0].collaboratorUserId, actorId: dbUser.id, type: "cry_photo_added", cryId: id, log: req.log });
+    }
+
     res.json({ ...updated[0], userName: dbUser.name });
   } catch (err) {
     req.log.error(err);

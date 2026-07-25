@@ -13,6 +13,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 const NAV_ITEMS = [
   { href: "/dashboard", icon: Home,     label: "Inicio"  },
@@ -104,6 +105,8 @@ function MobileHeader() {
             : title
           }
         </span>
+
+        <NotificationsBell />
       </div>
     </header>
   );
@@ -186,7 +189,8 @@ function Sidebar() {
           <div className="w-8 h-8 rounded-xl bg-primary/20 flex items-center justify-center">
             <Droplet className="w-5 h-5 text-primary" fill="currentColor" />
           </div>
-          <span className="font-heading font-bold text-xl tracking-tight text-primary">La Llorería</span>
+          <span className="font-heading font-bold text-xl tracking-tight text-primary flex-1">La Llorería</span>
+          <NotificationsBell />
         </div>
 
         {/* Nav links */}

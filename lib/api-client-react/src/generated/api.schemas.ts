@@ -424,6 +424,48 @@ export interface UpdateMemberRoleInput {
   role: UpdateMemberRoleInputRole;
 }
 
+export interface Notification {
+  id: number;
+  /** Recipient user id */
+  userId: number;
+  /**
+     * User who triggered the notification
+     * @nullable
+     */
+  actorUserId?: number | null;
+  /** @nullable */
+  actorName?: string | null;
+  /** @nullable */
+  actorImageUrl?: string | null;
+  /** cry_photo_added | collaborator_photo_added */
+  type: string;
+  /** @nullable */
+  cryId?: number | null;
+  /** @nullable */
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface UploadRequestInput {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export type UploadUrlResultMetadata = {
+  name?: string;
+  size?: number;
+  contentType?: string;
+};
+
+export interface UploadUrlResult {
+  /** Presigned URL the client PUTs the file to */
+  uploadURL: string;
+  /** Normalized object path to store alongside the entity */
+  objectPath: string;
+  metadata?: UploadUrlResultMetadata;
+}
+
 export type CheckHandleParams = {
 handle: string;
 };
@@ -520,6 +562,10 @@ export type AcceptInvitation200 = {
 };
 
 export type DeclineInvitation200 = {
+  ok?: boolean;
+};
+
+export type MarkNotificationsRead200 = {
   ok?: boolean;
 };
 
