@@ -4,6 +4,10 @@
 
 ---
 
+> 📘 **¿Vas a desplegarlo?** Hay una guía paso a paso, pensada para quien no
+> sabe nada de tecnología, en **[DESPLIEGUE.md](DESPLIEGUE.md)**: desde clonar el
+> repositorio hasta tenerlo funcionando en un servidor de IONOS con HTTPS.
+
 ## Índice
 
 1. [Características](#características)
