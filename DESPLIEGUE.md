@@ -652,15 +652,58 @@ Hay que decirle al dominio a qué IP tiene que llevar.
 | Nombre | `www` |
 | Valor | La misma IP |
 
-4. Guarda.
+4. **Mira si hay registros `AAAA`** con el mismo nombre (`@` o `www`). Un `AAAA`
+   es lo mismo que un `A` pero con una dirección IPv6 (las largas con `:`, tipo
+   `2001:8d8:...`). **Si hay alguno que no sea la IPv6 de tu servidor,
+   bórralo.** Ver el aviso de abajo.
+5. Guarda.
+
+> ### ⚠️ Los registros AAAA sobrantes rompen el HTTPS
+>
+> Si tu dominio tiene un `AAAA` apuntando a otro sitio (IONOS suele dejar uno
+> puesto por defecto, hacia sus páginas de aparcamiento), **Let's Encrypt
+> intentará el IPv6 antes que el IPv4** y llegará al servidor equivocado. El
+> paso 3.14 fallará con un mensaje de este estilo:
+>
+> ```
+> Type:   unauthorized
+> Detail: 2001:8d8:...: Invalid response from
+>         http://tudominio.es/.well-known/acme-challenge/…: 204
+> ```
+>
+> Fíjate en que la dirección que sale es IPv6 y en que el código (`204`, `403`,
+> una página de "dominio aparcado"…) no es lo que devolvería tu nginx.
+>
+> Tienes dos salidas:
+> - **Borrar el registro `AAAA`** en el panel de DNS. Es lo más simple y no
+>   pierdes nada: con solo IPv4 la web funciona para todo el mundo.
+> - **O apuntarlo a la IPv6 de tu servidor** (`curl -6 -s https://ifconfig.me`
+>   te la dice; si ese comando falla, tu servidor no tiene IPv6 y entonces solo
+>   te vale borrarlo). La configuración de nginx del paso 3.13 ya escucha por
+>   IPv6, así que funcionará.
+
+> ### Si usas un subdominio en vez de un dominio entero
+>
+> Perfectamente válido — por ejemplo `lloreria.midominio.es` en lugar de
+> comprar `lalloreria.com`. Solo cambian dos cosas:
+>
+> - En el registro `A`, el **Nombre** es `lloreria` (el trocito de delante), no
+>   `@`.
+> - **Olvídate del `www`.** `www.lloreria.midominio.es` no lo va a escribir
+>   nadie y necesitaría su propio registro DNS. Cuando llegues al paso 3.14, pon
+>   solo un `-d`:
+>   ```bash
+>   sudo certbot --nginx -d lloreria.midominio.es
+>   ```
+>   Y en `server_name` del paso 3.13, solo ese nombre.
 
 > **Esto tarda.** Los cambios de DNS pueden tardar entre 5 minutos y 2 horas en
-> extenderse por todo internet. Puedes comprobarlo escribiendo en tu terminal:
+> extenderse por todo internet. Para comprobar a dónde apunta ahora mismo:
 > ```bash
-> ping lalloreria.com
+> getent ahosts lalloreria.com
 > ```
-> Cuando responda con la IP de tu servidor, ya está listo. Pulsa `Ctrl+C` para
-> parar el ping.
+> Te enseña **todas** las direcciones, IPv4 y IPv6. Todas tienen que ser las de
+> tu servidor: si aparece alguna que no reconoces, te falta borrar un registro.
 
 ## 3.4. Conectarte al servidor por primera vez
 
@@ -1016,6 +1059,7 @@ Pega esto, **cambiando `lalloreria.com` por tu dominio** (aparece dos veces):
 ```nginx
 server {
     listen 80;
+    listen [::]:80;
     server_name lalloreria.com www.lalloreria.com;
 
     # Permitir fotos de hasta 20 MB
@@ -1401,6 +1445,40 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### Certbot: "Certbot failed to authenticate some domains"
+
+Para darte el certificado, Let's Encrypt pone un archivo temporal en tu servidor
+y luego intenta leerlo **desde internet**, entrando por tu dominio. Si no lo
+encuentra, es que el dominio no lleva a tu servidor. Mira el `Detail:` del
+error, que dice exactamente a qué dirección llegó:
+
+**Si la dirección es larga y tiene `:` (IPv6, tipo `2001:8d8:…`)** — el caso más
+frecuente. Te sobra un registro `AAAA` en el DNS: Let's Encrypt prueba el IPv6
+antes que el IPv4 y acaba en otro servidor. Bórralo siguiendo el aviso del
+[paso 3.3](#33-apuntar-tu-dominio-al-servidor) y vuelve a lanzar certbot.
+
+**Si es una IPv4 que no es la tuya** — el registro `A` apunta a otro sitio, o el
+cambio de DNS aún no se ha extendido. Comprueba con:
+
+```bash
+getent ahosts tudominio.es
+curl -4 -s https://ifconfig.me; echo
+```
+
+Las direcciones tienen que coincidir. Si acabas de tocar el DNS, espera un rato
+y reintenta.
+
+**Si falla solo el `www.`** y estás usando un subdominio (`lloreria.tudominio.es`),
+quítalo: repite el comando con un único `-d`, sin la variante `www`.
+
+**Si la dirección sí es la tuya**, entonces algo tapa el puerto 80. Comprueba
+que nginx está en marcha (`sudo systemctl status nginx`) y que el cortafuegos lo
+deja pasar (`sudo ufw status` debe permitir *Nginx Full*).
+
+> Puedes reintentar certbot las veces que haga falta, no se rompe nada. Eso sí,
+> Let's Encrypt limita los **fallos** a 5 por hora para un mismo dominio: si te
+> pasas, espera una hora antes de seguir probando.
 
 ### `invalid integer value "ON" for connection option "port"` en PostgreSQL
 
