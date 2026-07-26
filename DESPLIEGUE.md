@@ -774,34 +774,43 @@ sudo apt install -y git nginx postgresql postgresql-contrib
 PostgreSQL ya está instalado pero vacío. Vamos a crear la base de datos y su
 usuario.
 
+Primero **inventa una contraseña** para la base de datos: larga, con letras y
+números, **sin comillas ni acentos ni `$`**. Apúntala, la necesitas en el paso
+siguiente.
+
+Ahora pega estos cuatro comandos **uno a uno** (espera a que cada uno termine
+antes de pegar el siguiente), cambiando `TU_CONTRASEÑA` por la que acabas de
+inventar:
+
 ```bash
-sudo -u postgres psql
+sudo -u postgres psql -c "CREATE DATABASE llorolog;"
 ```
 
-Ahora estás dentro de PostgreSQL (verás `postgres=#`). Escribe estas tres
-líneas, **una a una**, cambiando `PON_AQUI_UNA_CONTRASEÑA_LARGA` por una
-contraseña que inventes (sin comillas raras, letras y números):
-
-```sql
-CREATE DATABASE llorolog;
-CREATE USER llorouser WITH ENCRYPTED PASSWORD 'PON_AQUI_UNA_CONTRASEÑA_LARGA';
-GRANT ALL PRIVILEGES ON DATABASE llorolog TO llorouser;
+```bash
+sudo -u postgres psql -c "CREATE USER llorouser WITH ENCRYPTED PASSWORD 'TU_CONTRASEÑA';"
 ```
 
-Conéctate a la base recién creada y dale permisos también sobre su contenido:
-
-```sql
-\c llorolog
-GRANT ALL ON SCHEMA public TO llorouser;
+```bash
+sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE llorolog TO llorouser;"
 ```
 
-Sal con:
-
-```sql
-\q
+```bash
+sudo -u postgres psql -d llorolog -c "GRANT ALL ON SCHEMA public TO llorouser;"
 ```
 
-**Apunta la contraseña.** La necesitas en el siguiente paso.
+Cada uno debería responder con algo corto: `CREATE DATABASE`, `CREATE ROLE`,
+`GRANT`, `GRANT`.
+
+> **¿Por qué cuatro comandos sueltos y no entrar en PostgreSQL?** Se puede entrar
+> con `sudo -u postgres psql` y escribirlos dentro, pero así no hay que salir
+> luego (`\q`) ni preocuparse de si el terminal pega bien los saltos de línea.
+> Menos cosas que puedan salir mal.
+
+> **¿Y para qué es el cuarto?** Los tres primeros dan permiso sobre la *base de
+> datos*; el cuarto lo da sobre el `public` de dentro, que es donde van de verdad
+> las tablas. Desde PostgreSQL 15 hacen falta los dos: sin el cuarto, `db:push`
+> falla más adelante con un error de *permission denied for schema public*. El
+> `-d llorolog` significa "haz esto dentro de la base llorolog".
 
 ## 3.7. Descargar el código en el servidor
 
@@ -1391,6 +1400,31 @@ scp -r artifacts/lloroapp/dist/public/* lloreria@85.215.XX.XX:/tmp/web/
 sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
+```
+
+### `invalid integer value "ON" for connection option "port"` en PostgreSQL
+
+Te ha pasado por pegar dos líneas de golpe dentro de `psql`, siendo la primera
+`\c llorolog`.
+
+Los comandos que empiezan por `\` (como `\c` o `\q`) **no son SQL**: son órdenes
+del propio `psql`, y se quedan con **todo lo que va detrás en la misma línea**
+como si fueran opciones de conexión. Si el terminal pega las dos líneas juntas,
+`psql` lee `\c llorolog GRANT ALL ON …` y entiende `llorolog`=base,
+`GRANT`=usuario, `ALL`=servidor, `ON`=puerto. Como `ON` no es un número de
+puerto, protesta.
+
+No ha roto nada (`Previous connection kept` = "sigues donde estabas"). Sal con
+`\q` y usa los comandos del [paso 3.6](#36-crear-la-base-de-datos-en-el-servidor),
+que ya no usan `\c` precisamente por esto.
+
+### "permission denied for schema public" al hacer `db:push`
+
+Falta el cuarto comando del [paso 3.6](#36-crear-la-base-de-datos-en-el-servidor).
+El usuario puede entrar en la base de datos pero no crear tablas dentro:
+
+```bash
+sudo -u postgres psql -d llorolog -c "GRANT ALL ON SCHEMA public TO llorouser;"
 ```
 
 ### "DATABASE_URL, ensure the database is provisioned" al hacer `db:push`
