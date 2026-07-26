@@ -840,12 +840,11 @@ chmod 600 .env
 
 ```bash
 cd ~/LaLLoreria
-set -a; source .env; set +a
 pnpm run db:push
 ```
 
-La línea del medio significa "lee el archivo .env y mete esos ajustes en esta
-sesión de terminal".
+El comando lee él solo el archivo `.env` que acabas de crear, así que no hace
+falta hacer nada más.
 
 ## 3.10. Compilar la aplicación
 
@@ -1078,7 +1077,6 @@ Si vienes de una versión anterior de la app y ya tenías lloros guardados:
 
 ```bash
 cd ~/LaLLoreria
-set -a; source .env; set +a
 pnpm --filter @workspace/scripts run backfill:tear-ml
 ```
 
@@ -1129,7 +1127,6 @@ git pull origin main
 pnpm install
 
 # 3. Actualizar la base de datos (si hay tablas nuevas)
-set -a; source .env; set +a
 pnpm run db:push
 
 # 4. Recompilar el backend
@@ -1173,7 +1170,6 @@ echo "▶ Instalando dependencias…"
 pnpm install
 
 echo "▶ Actualizando base de datos…"
-set -a; source .env; set +a
 pnpm run db:push
 
 echo "▶ Compilando backend…"
@@ -1366,6 +1362,31 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### "DATABASE_URL, ensure the database is provisioned" al hacer `db:push`
+
+Significa que el comando no encuentra la dirección de la base de datos.
+
+1. ¿Existe el archivo `.env` en la raíz del proyecto? Créalo con
+   `cp .env.example .env`.
+2. ¿Tiene dentro una línea `DATABASE_URL=...`?
+3. ¿Está la base de datos encendida? En local: `docker compose up -d`.
+
+> Si tu copia del proyecto es antigua, puede que `db:push` no lea el `.env` solo.
+> Actualízala (`git pull origin main`) o cárgalo a mano antes del comando:
+> ```bash
+> set -a; source .env; set +a
+> pnpm run db:push
+> ```
+
+### Aviso: "The pnpm field in package.json is no longer read by pnpm"
+
+Sale con pnpm 11 en copias antiguas del proyecto. **Ya está corregido**: los
+ajustes se movieron a `pnpm-workspace.yaml`, que es donde pnpm 11 los busca.
+Actualiza con `git pull origin main` y el aviso desaparece.
+
+Si lo ves y no puedes actualizar todavía, es solo un aviso: no rompe nada, pero
+significa que los *overrides* de versiones no se están aplicando.
 
 ### En Mac: "node: command not found" después de instalarlo
 
