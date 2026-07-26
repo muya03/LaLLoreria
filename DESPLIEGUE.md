@@ -171,26 +171,44 @@ nada de lo que ven tus amigos.
 
 Necesitas cuatro cosas: **Git**, **Node.js**, **pnpm** y **Docker**.
 
-### En Mac
+### En Mac (incluidos los M1, M2, M3 y M4)
 
 Abre la aplicación **Terminal** (búscala con `Cmd + Espacio` y escribe
 "terminal").
 
-**1. Instala Homebrew** (una tienda de programas para la terminal). Copia esto
-entero y pulsa Enter:
+> ℹ️ **Los Mac con chip M1 y posteriores usan una arquitectura llamada "Apple
+> Silicon" (o `arm64`), distinta de la de los Mac antiguos de Intel.** Algunos
+> programas se descargan en versiones diferentes según el chip. Donde importe, lo
+> aviso. **Este proyecto funciona en Apple Silicon sin ninguna configuración
+> especial** — más abajo hay una sección dedicada.
+
+**1. Instala Git.** Ya viene con las herramientas de desarrollo de Apple:
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+xcode-select --install
 ```
 
-Te pedirá tu contraseña del Mac. Al escribirla **no verás nada, ni asteriscos**:
-es normal, escribe y pulsa Enter. Tarda unos minutos.
+Se abrirá una ventana pidiendo confirmación. Dale a *Instalar* y espera. Si te
+dice que ya están instaladas, perfecto, sigue adelante.
 
-**2. Instala Git y Node.js:**
+**2. Instala Node.js.** La forma más sencilla y sin sorpresas:
 
-```bash
-brew install git node@22
-```
+- Ve a [nodejs.org/en/download](https://nodejs.org/en/download)
+- Descarga el instalador **`.pkg` para macOS (Apple Silicon)**
+- Ábrelo y dale a Siguiente hasta el final
+
+> ⚠️ **Si prefieres usar Homebrew, cuidado con esta trampa.** El comando
+> `brew install node@22` instala Node pero **no lo deja disponible**: al escribir
+> `node --version` te dirá «command not found» y parecerá que no se ha instalado.
+> Eso pasa porque las fórmulas con número de versión son *keg-only* (Homebrew las
+> guarda aparte y no las enlaza). Si vas por ese camino hay que añadirlo al PATH
+> a mano:
+> ```bash
+> brew install node@22
+> echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> ~/.zprofile
+> source ~/.zprofile
+> ```
+> Con el instalador `.pkg` esto no hace falta.
 
 **3. Instala pnpm:**
 
@@ -198,9 +216,11 @@ brew install git node@22
 npm install -g pnpm
 ```
 
-**4. Instala Docker Desktop:** descárgalo de
-[docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/),
-ábrelo y déjalo funcionando (verás una ballenita en la barra de arriba).
+**4. Instala Docker Desktop:** ve a
+[docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)
+y descarga **la versión para Apple Silicon** (la página suele ofrecer dos
+botones: uno para chip Intel y otro para Apple Silicon — elige el segundo).
+Ábrelo y déjalo funcionando: verás una ballenita en la barra de arriba.
 
 ### En Windows
 
@@ -270,6 +290,23 @@ pnpm install
 
 Esto tarda unos minutos la primera vez. Está descargando cientos de piezas
 prestadas. Verás mucho texto pasar: es normal. Si acaba sin decir "ERROR", bien.
+
+> Puede salir un aviso amarillo que dice *"Ignored build scripts:
+> @clerk/shared"* y sugiere ejecutar `pnpm approve-builds`. **Ignóralo.** Es una
+> medida de seguridad de pnpm y la app funciona perfectamente sin ejecutar ese
+> script.
+
+### Nota para Mac con chip M1/M2/M3
+
+Algunas piezas del proyecto (las que comprimen la web y los estilos) no son
+JavaScript sino programas compilados, y **necesitan una versión distinta según
+el chip**. Este proyecto ya trae registradas las versiones de Apple Silicon, así
+que `pnpm install` descarga las correctas él solo. No hay que hacer nada
+especial.
+
+Si has usado el proyecto hace tiempo y te encuentras un archivo llamado
+`pnpm-workspace.replit.yaml`, es un resto de un mecanismo antiguo que ya no se
+usa: comprueba que `pnpm-workspace.yaml` sigue ahí y borra el otro.
 
 ## 1.4. Arrancar la base de datos
 
@@ -1329,6 +1366,34 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### En Mac: "node: command not found" después de instalarlo
+
+Casi seguro que lo instalaste con `brew install node@22` (o `node@24`). Esas
+fórmulas son *keg-only*: Homebrew las instala pero no las enlaza. Añádelo al
+PATH:
+
+```bash
+echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> ~/.zprofile
+source ~/.zprofile
+node --version
+```
+
+O más sencillo: instálalo con el `.pkg` oficial de
+[nodejs.org/en/download](https://nodejs.org/en/download).
+
+### En Mac M1: errores de binarios al instalar (`EBADPLATFORM`, `darwin-arm64`)
+
+No debería ocurrir: el proyecto trae registradas las versiones de Apple Silicon.
+Si pasa, borra lo instalado y repite:
+
+```bash
+rm -rf node_modules artifacts/*/node_modules lib/*/node_modules
+pnpm install
+```
+
+Comprueba también que **no** tienes un archivo `pnpm-workspace.replit.yaml`
+sobrante de versiones antiguas del proyecto.
 
 ### He cambiado algo y sigo viendo lo viejo
 
