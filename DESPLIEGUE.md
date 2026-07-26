@@ -1,0 +1,1421 @@
+# Guía de despliegue de La Llorería
+
+**Para quien no sepa nada de tecnología.** Esta guía te lleva de la mano desde
+descargar el código de GitHub hasta tener la aplicación funcionando en internet,
+explicando qué significa cada cosa que escribes.
+
+No hace falta que entiendas nada de programación. Solo hay que copiar comandos
+con cuidado y leer lo que sale en pantalla.
+
+---
+
+## Índice
+
+- [Parte 0 — Entender qué estamos montando](#parte-0--entender-qué-estamos-montando)
+- [Parte 1 — Instalarlo en tu ordenador (local)](#parte-1--instalarlo-en-tu-ordenador-local)
+- [Parte 2 — Dar de alta los servicios externos](#parte-2--dar-de-alta-los-servicios-externos)
+- [Parte 3 — Desplegarlo en IONOS (internet)](#parte-3--desplegarlo-en-ionos-internet)
+- [Parte 4 — Actualizar la app cuando cambies algo](#parte-4--actualizar-la-app-cuando-cambies-algo)
+- [Parte 5 — Copias de seguridad](#parte-5--copias-de-seguridad)
+- [Parte 6 — Si algo va mal](#parte-6--si-algo-va-mal)
+- [Anexo — Chuleta de comandos](#anexo--chuleta-de-comandos)
+
+---
+
+# Parte 0 — Entender qué estamos montando
+
+## 0.1. Las tres piezas de La Llorería
+
+Imagina un restaurante:
+
+| Pieza | En el restaurante sería… | En La Llorería es… |
+|---|---|---|
+| **Frontend** | El comedor: mesas, carta, decoración. Lo que ve el cliente. | La web que ves en el móvil: los botones, las gráficas, los emojis |
+| **Backend** | La cocina: recibe comandas, prepara los platos | Un programa que recibe peticiones («guarda este lloro») y responde |
+| **Base de datos** | El almacén: donde está la comida guardada | Donde se guardan los lloros, usuarios, insignias… para siempre |
+
+Las tres tienen que estar funcionando a la vez. Si la cocina cierra, el comedor
+se queda sin platos: la web se ve pero no carga nada.
+
+## 0.2. Glosario: todas las palabras raras
+
+Léelo por encima ahora y vuelve cuando te encuentres una palabra.
+
+**Terminal (o consola)**
+: Una ventana negra donde escribes órdenes en vez de hacer clic. Da respeto al
+  principio, pero solo es "escribir una orden y pulsar Enter". En Mac se llama
+  *Terminal*, en Windows *PowerShell*.
+
+**Comando**
+: Una orden que escribes en la terminal. Por ejemplo `ls` significa "enséñame
+  los archivos de esta carpeta".
+
+**Repositorio (o "repo")**
+: La carpeta con todo el código del proyecto. El tuyo vive en GitHub, en
+  `github.com/muya03/LaLLoreria`.
+
+**Git**
+: El programa que descarga y sincroniza el código. Es como un Dropbox para
+  programadores, pero que guarda el historial de todos los cambios.
+
+**Clonar**
+: Descargar el repositorio a tu ordenador por primera vez.
+
+**Node.js**
+: El motor que hace funcionar este proyecto. JavaScript es el idioma del
+  proyecto; Node.js es quien lo entiende y lo ejecuta. Sin Node.js no arranca
+  nada.
+
+**pnpm**
+: El gestor de "piezas prestadas". La app usa código de otra gente (mapas,
+  gráficas, calendarios…). pnpm se encarga de descargar todas esas piezas.
+
+**Dependencias**
+: Esas piezas prestadas. Son unas cuantas: ocupan un rato en descargarse.
+
+**Compilar (o "build")**
+: Traducir el código que escriben los programadores a una versión optimizada y
+  comprimida que el navegador entiende rápido. Como pasar de un manuscrito a un
+  libro impreso.
+
+**Servidor**
+: Un ordenador que está siempre encendido y conectado a internet, esperando
+  visitas. No tiene pantalla ni teclado: le hablas desde el tuyo.
+
+**VPS (Servidor Privado Virtual)**
+: Un ordenador alquilado en un centro de datos. "Virtual" porque en realidad es
+  un trozo de una máquina grande, pero para ti se comporta como si fuera tuyo
+  entero. Esto es lo que vamos a alquilar en IONOS.
+
+**SSH**
+: La forma de conectarte a ese servidor lejano desde tu ordenador. Abres tu
+  terminal, escribes una orden, y a partir de ahí lo que escribes se ejecuta
+  **en el servidor**, no en tu ordenador. Como un mando a distancia.
+
+**IP**
+: La "dirección postal" numérica de un ordenador en internet. Algo como
+  `85.215.44.12`. Tu servidor tendrá una.
+
+**Dominio**
+: El nombre bonito que sustituye a la IP: `lalloreria.com`. Hay que decirle al
+  dominio a qué IP apuntar.
+
+**DNS**
+: La agenda de contactos de internet: traduce `lalloreria.com` → `85.215.44.12`.
+
+**nginx** (se pronuncia "engine-x")
+: Un portero. Recibe todas las visitas a tu dominio y decide a quién se las
+  pasa: las peticiones normales al frontend, y las que empiezan por `/api` a la
+  cocina (el backend).
+
+**Proxy inverso**
+: El nombre técnico de lo que hace nginx: estar delante y repartir el tráfico.
+
+**HTTPS / SSL / certificado**
+: El candado del navegador. Cifra la conexión para que nadie por el camino pueda
+  leer las contraseñas. **Es obligatorio**: sin él, Clerk (el login) no funciona
+  y las notificaciones push tampoco.
+
+**Let's Encrypt**
+: Una organización que regala certificados HTTPS. Los usaremos.
+
+**systemd**
+: El "encargado de turno" de Linux. Se asegura de que tu backend esté siempre
+  encendido: si se cae, lo levanta; si reinicias el servidor, lo arranca solo.
+
+**Variables de entorno**
+: Un archivo de ajustes secretos (contraseñas, claves) que se guarda **fuera**
+  del código, para que no acaben publicadas en GitHub. Es el archivo `.env`.
+
+**Puerto**
+: Un número que identifica un programa dentro de un ordenador. Como el número de
+  extensión de un teléfono de empresa. El backend usará el `8080`.
+
+## 0.3. Muy importante sobre IONOS: qué hay que contratar
+
+⚠️ **El "Hosting Web" normal de IONOS NO sirve para este proyecto.**
+
+Ese producto (el barato, de 4-8 €/mes) está pensado para webs de WordPress y
+solo sabe ejecutar un lenguaje llamado PHP. La Llorería está hecha en Node.js,
+que ese plan no ejecuta. Si lo contratas, **no vas a poder instalar nada** y
+habrás tirado el dinero.
+
+**Lo que necesitas es un VPS** (IONOS lo llama *VPS* o *Cloud Server*). Ahí eres
+el dueño de la máquina entera y puedes instalar lo que quieras.
+
+| Producto IONOS | ¿Sirve? | Precio orientativo |
+|---|---|---|
+| Hosting Web / WordPress | ❌ No | 4-10 €/mes |
+| **VPS Linux** | ✅ **Sí — es este** | desde ~5 €/mes |
+| Cloud Server | ✅ Sí (más caro y flexible) | variable |
+| Servidor dedicado | ✅ Sí (exagerado para esto) | desde 40 €/mes |
+
+**Qué tamaño de VPS pedir:** mínimo **2 GB de RAM**. Con 1 GB el proceso de
+compilar la web se queda sin memoria y falla. Si solo puedes con 1 GB, en la
+[sección 3.5](#35-instalar-lo-necesario-en-el-servidor) te explico cómo añadir
+"memoria de emergencia" (swap).
+
+---
+
+# Parte 1 — Instalarlo en tu ordenador (local)
+
+Aquí montamos la app en tu propio ordenador. Sirve para dos cosas: probar que
+todo funciona antes de pagar un servidor, y poder trastear sin miedo a romper
+nada de lo que ven tus amigos.
+
+> Si tienes prisa por publicarlo en internet, puedes saltar a la
+> [Parte 2](#parte-2--dar-de-alta-los-servicios-externos). Pero hacerlo en local
+> primero te ahorrará dolores de cabeza.
+
+## 1.1. Instalar los programas necesarios
+
+Necesitas cuatro cosas: **Git**, **Node.js**, **pnpm** y **Docker**.
+
+### En Mac
+
+Abre la aplicación **Terminal** (búscala con `Cmd + Espacio` y escribe
+"terminal").
+
+**1. Instala Homebrew** (una tienda de programas para la terminal). Copia esto
+entero y pulsa Enter:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Te pedirá tu contraseña del Mac. Al escribirla **no verás nada, ni asteriscos**:
+es normal, escribe y pulsa Enter. Tarda unos minutos.
+
+**2. Instala Git y Node.js:**
+
+```bash
+brew install git node@22
+```
+
+**3. Instala pnpm:**
+
+```bash
+npm install -g pnpm
+```
+
+**4. Instala Docker Desktop:** descárgalo de
+[docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/),
+ábrelo y déjalo funcionando (verás una ballenita en la barra de arriba).
+
+### En Windows
+
+**1. Instala Git:** descarga [git-scm.com/download/win](https://git-scm.com/download/win)
+y dale a Siguiente en todo.
+
+**2. Instala Node.js:** descarga la versión **LTS** de
+[nodejs.org](https://nodejs.org/) y dale a Siguiente en todo.
+
+**3. Instala Docker Desktop:** de
+[docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
+Puede pedirte activar algo llamado WSL2; acepta.
+
+**4. Abre PowerShell** (busca "PowerShell" en el menú de inicio) e instala pnpm:
+
+```powershell
+npm install -g pnpm
+```
+
+### Comprobar que todo está instalado
+
+Escribe esto en la terminal:
+
+```bash
+git --version
+node --version
+pnpm --version
+docker --version
+```
+
+Deben salir cuatro números de versión. **Node.js tiene que ser 20 o superior**
+(por ejemplo `v22.11.0`). Si alguno da error de "command not found" / "no se
+reconoce", ese programa no se instaló bien: repite su paso.
+
+## 1.2. Descargar el código de GitHub
+
+Elige dónde quieres guardarlo. Por ejemplo, en tu carpeta de documentos:
+
+```bash
+cd ~/Documents
+git clone https://github.com/muya03/LaLLoreria.git
+cd LaLLoreria
+```
+
+Qué acabas de hacer:
+- `cd ~/Documents` → "métete en la carpeta Documentos" (`cd` = *change
+  directory*, cambiar de carpeta)
+- `git clone ...` → "descárgame el proyecto de GitHub"
+- `cd LaLLoreria` → "métete en la carpeta que se acaba de crear"
+
+> **Si el repositorio es privado**, Git te pedirá usuario y contraseña. La
+> contraseña **no es la de tu cuenta de GitHub**: hay que crear un *token*. Ve a
+> GitHub → tu foto arriba a la derecha → *Settings* → abajo del todo *Developer
+> settings* → *Personal access tokens* → *Tokens (classic)* → *Generate new
+> token*. Marca la casilla `repo`, genéralo y **cópialo en un sitio seguro
+> ahora** (no lo vuelves a ver). Pega ese token cuando te pida la contraseña.
+
+**A partir de aquí, todos los comandos se ejecutan dentro de esta carpeta.** Si
+cierras la terminal y vuelves, acuérdate de hacer `cd ~/Documents/LaLLoreria`
+otra vez.
+
+## 1.3. Descargar las dependencias
+
+```bash
+pnpm install
+```
+
+Esto tarda unos minutos la primera vez. Está descargando cientos de piezas
+prestadas. Verás mucho texto pasar: es normal. Si acaba sin decir "ERROR", bien.
+
+## 1.4. Arrancar la base de datos
+
+```bash
+docker compose up -d
+```
+
+- `docker compose up` → "arranca los servicios definidos en el proyecto"
+  (PostgreSQL, la base de datos)
+- `-d` → "en segundo plano", para que te devuelva la terminal
+
+Comprueba que está viva:
+
+```bash
+docker compose ps
+```
+
+Debe aparecer algo con estado `Up` o `healthy`. Si dice que no encuentra Docker,
+es que Docker Desktop no está abierto: ábrelo y espera a que arranque.
+
+> **Bonus:** también se instala *Adminer*, una web para curiosear la base de
+> datos. Está en http://localhost:8888 (usuario `llorouser`, contraseña
+> `lloropassword`, base de datos `lloroLog`, sistema *PostgreSQL*, servidor `db`).
+
+## 1.5. Crear el archivo de ajustes (`.env`)
+
+```bash
+cp .env.example .env
+```
+
+`cp` = *copy*. Acabas de crear tu archivo de ajustes a partir de la plantilla.
+
+Ábrelo con cualquier editor de texto. Desde la terminal:
+
+```bash
+open .env          # Mac
+notepad .env       # Windows
+```
+
+De momento solo necesitas rellenar las claves de Clerk, que sacaremos en la
+[Parte 2](#21-clerk--el-sistema-de-login-obligatorio). Vuelve aquí cuando las
+tengas. Lo demás ya viene relleno para local.
+
+Necesitas **además** un segundo archivo, para el frontend:
+
+```bash
+echo 'VITE_CLERK_PUBLISHABLE_KEY=pk_test_LA_QUE_TE_DE_CLERK' > artifacts/lloroapp/.env.local
+```
+
+> **¿Por qué dos archivos?** Las claves del servidor (`.env`) son secretas y
+> nunca salen de él. La clave del frontend (`.env.local`) se incrusta en la web
+> que descarga el navegador, así que es pública por diseño — por eso Clerk da dos
+> claves distintas: la `pk_` (*publishable*, pública) y la `sk_` (*secret*, que
+> **nunca** debe salir del servidor).
+
+## 1.6. Crear las tablas de la base de datos
+
+La base de datos está vacía. Hay que crear las "estanterías" donde irán los
+datos:
+
+```bash
+pnpm run db:push
+```
+
+Si te pregunta algo, responde que sí. Al acabar dirá `Changes applied` o
+similar.
+
+> ⚠️ **Este comando hay que repetirlo cada vez que actualices el código**, por si
+> se han añadido tablas nuevas.
+
+## 1.7. Arrancar la app
+
+Necesitas **dos terminales abiertas a la vez** (la cocina y el comedor).
+
+**Terminal 1 — el backend (la cocina):**
+
+```bash
+cd ~/Documents/LaLLoreria
+pnpm run dev:api
+```
+
+Espera a ver `Server listening`. **Deja esta ventana abierta.**
+
+**Terminal 2 — el frontend (el comedor):**
+
+Abre una ventana nueva de terminal (`Cmd+N` en Mac, o pestaña nueva) y:
+
+```bash
+cd ~/Documents/LaLLoreria
+pnpm run dev:web
+```
+
+Verás una dirección tipo `http://localhost:3000`.
+
+**Abre esa dirección en tu navegador.** Ya está funcionando en tu ordenador. 🎉
+
+Para pararlo, pulsa `Ctrl + C` en cada terminal.
+
+---
+
+# Parte 2 — Dar de alta los servicios externos
+
+La Llorería usa servicios de otras empresas para cosas que no merece la pena
+programar desde cero. Solo **uno es obligatorio**; los demás, si no los
+configuras, simplemente desactivan su función sin romper nada.
+
+| Servicio | Para qué | ¿Obligatorio? | Precio |
+|---|---|---|---|
+| **Clerk** | Login y registro de usuarios | ✅ **Sí** | Gratis hasta 10.000 usuarios |
+| **Cloudflare R2** | Guardar las fotos | Recomendado | Gratis hasta 10 GB |
+| **Resend** | Enviar correos de invitación | Opcional | Gratis 3.000/mes |
+| **Anthropic** | Poemas del Calm Corner con IA | Opcional | De pago por uso |
+| **VAPID** | Notificaciones al móvil | Opcional | Gratis (lo generas tú) |
+
+## 2.1. Clerk — el sistema de login (OBLIGATORIO)
+
+Clerk gestiona las cuentas: registro, contraseñas, "he olvidado mi contraseña",
+entrar con Google… Sin esto la app no arranca.
+
+1. Entra en [dashboard.clerk.com](https://dashboard.clerk.com) y crea una cuenta.
+2. Pulsa **Create application**.
+3. Ponle de nombre `La Lloreria`.
+4. Marca los métodos de acceso que quieras: **Email** y, si te apetece, **Google**.
+5. Pulsa **Create application**.
+6. Te llevará a una pantalla con las claves. Ve a **API Keys** en el menú lateral.
+7. Copia las dos claves:
+   - **Publishable key** — empieza por `pk_test_…`
+   - **Secret key** — empieza por `sk_test_…` (pulsa el ojito para verla)
+
+Pégalas en tu archivo `.env`:
+
+```env
+CLERK_PUBLISHABLE_KEY=pk_test_lo_que_te_haya_dado
+CLERK_SECRET_KEY=sk_test_lo_que_te_haya_dado
+```
+
+Y la publishable **también** en `artifacts/lloroapp/.env.local`:
+
+```env
+VITE_CLERK_PUBLISHABLE_KEY=pk_test_lo_que_te_haya_dado
+```
+
+> Las claves que empiezan por `pk_test_` / `sk_test_` son de **desarrollo**.
+> Para el servidor de internet crearemos claves de **producción** en la
+> [sección 3.11](#311-configurar-clerk-para-producción). No las mezcles.
+
+## 2.2. Cloudflare R2 — dónde se guardan las fotos
+
+Las fotos no se guardan en la base de datos (sería lentísimo), sino en un
+"almacén de archivos". Usaremos Cloudflare R2 porque tiene 10 GB gratis y no
+cobra por descargas.
+
+1. Crea una cuenta en [cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. En el menú de la izquierda busca **R2 Object Storage**. Te pedirá añadir una
+   tarjeta aunque no vayas a pagar nada dentro del plan gratuito.
+3. Pulsa **Create bucket**. Un *bucket* es como una carpeta gigante en la nube.
+4. Nómbralo `lalloreria-fotos`. Ubicación: **Automatic** o Europa.
+5. Una vez creado, apunta el **nombre del bucket**.
+6. Vuelve a la pantalla principal de R2 y pulsa **Manage R2 API Tokens** (arriba
+   a la derecha) → **Create API Token**.
+7. Permisos: **Object Read & Write**. Pulsa **Create API Token**.
+8. **Copia ahora las tres cosas que te enseña** (no se vuelven a ver):
+   - *Access Key ID*
+   - *Secret Access Key*
+   - *Endpoint* — algo como `https://abc123.r2.cloudflarestorage.com`
+
+### Permitir que el navegador suba fotos (CORS)
+
+Este paso es fácil de olvidar y sin él **las fotos no se suben**. El navegador se
+niega a mandar un archivo a otro dominio salvo que ese dominio dé permiso
+explícito. Ese permiso se llama **CORS**.
+
+En tu bucket → pestaña **Settings** → busca **CORS Policy** → **Add CORS
+policy**, y pega esto (cambiando el dominio por el tuyo):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://lalloreria.com",
+      "http://localhost:3000"
+    ],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Apunta los datos para más tarde:
+
+```env
+S3_BUCKET=lalloreria-fotos
+S3_REGION=auto
+S3_ENDPOINT=https://abc123.r2.cloudflarestorage.com
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+```
+
+> Si no configuras esto, la app funciona igual pero **al subir una foto dará
+> error**. Todo lo demás va bien.
+
+## 2.3. Resend — correos de invitación (opcional)
+
+Sirve para que, cuando invites a alguien que **todavía no tiene cuenta**, le
+llegue un email. Si no lo configuras, la invitación se crea igual pero esa
+persona no se entera por ningún lado.
+
+1. Crea una cuenta en [resend.com](https://resend.com).
+2. Ve a **API Keys** → **Create API Key**. Cópiala (empieza por `re_`).
+3. Para poder enviar desde tu propio dominio, ve a **Domains** → **Add Domain**,
+   escribe `lalloreria.com` y Resend te dará unos registros DNS que hay que meter
+   donde tengas el dominio (ver [sección 3.3](#33-apuntar-tu-dominio-al-servidor)).
+4. Mientras verificas el dominio puedes usar el remitente de pruebas
+   `onboarding@resend.dev`, que solo puede escribirte **a ti mismo**.
+
+```env
+RESEND_API_KEY=re_...
+EMAIL_FROM=La Llorería <hola@lalloreria.com>
+APP_BASE_URL=https://lalloreria.com
+```
+
+## 2.4. Anthropic — poemas con IA (opcional)
+
+El Calm Corner genera un poema al estilo de García Lorca después de cada lloro.
+**Si no configuras esto, sigue funcionando**: usa un repertorio de poemas
+propios que ya viene incluido. Solo se pierde que sea único cada vez.
+
+1. Crea una cuenta en [console.anthropic.com](https://console.anthropic.com).
+2. Añade saldo (unos pocos euros dan para miles de poemas).
+3. **API Keys** → **Create Key**. Cópiala.
+
+```env
+AI_INTEGRATIONS_ANTHROPIC_BASE_URL=https://api.anthropic.com
+AI_INTEGRATIONS_ANTHROPIC_API_KEY=sk-ant-...
+```
+
+## 2.5. VAPID — notificaciones al móvil (opcional)
+
+Para que llegue un aviso al móvil aunque la app esté cerrada. No hay que
+registrarse en ningún sitio: las claves las generas tú.
+
+En tu terminal, dentro de la carpeta del proyecto:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Te escupirá dos claves larguísimas. Cópialas:
+
+```env
+VAPID_PUBLIC_KEY=BN...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:tucorreo@ejemplo.com
+```
+
+> ⚠️ **Genera estas claves UNA sola vez.** Si las cambias, todos los móviles ya
+> suscritos dejan de recibir avisos y hay que volver a activarlas a mano.
+
+---
+
+# Parte 3 — Desplegarlo en IONOS (internet)
+
+Esta es la parte larga. Al acabarla, cualquiera podrá entrar en
+`https://lalloreria.com` desde su móvil.
+
+**Tiempo estimado:** entre 1 y 2 horas la primera vez.
+
+## 3.1. Contratar el VPS
+
+1. Entra en [ionos.es](https://www.ionos.es) → **Servidores** → **VPS**.
+2. Elige un plan con **mínimo 2 GB de RAM** (por ejemplo el VPS Linux M o XL).
+3. Cuando te pregunte el **sistema operativo**, elige:
+   **Ubuntu 24.04** (o la versión LTS más reciente).
+   - *Ubuntu* es un sistema operativo, como Windows o macOS, pero para
+     servidores. *LTS* significa que tendrá actualizaciones de seguridad durante
+     años.
+   - ⚠️ **No elijas** ninguna opción que ponga "Plesk" o "cPanel": son paneles de
+     control que complican esto.
+4. Termina la compra.
+
+En unos minutos recibirás un correo (o lo verás en el panel de IONOS) con:
+- La **dirección IP** de tu servidor: `85.215.XX.XX`
+- El **usuario**: `root`
+- La **contraseña inicial**
+
+Anótalos.
+
+## 3.2. Contratar el dominio
+
+Si aún no tienes uno, cómpralo en IONOS (**Dominios** → busca el que quieras) o
+donde prefieras. Cuesta unos 10-15 €/año.
+
+## 3.3. Apuntar tu dominio al servidor
+
+Hay que decirle al dominio a qué IP tiene que llevar.
+
+1. En el panel de IONOS, ve a **Dominios y SSL** → tu dominio → **DNS**.
+2. Busca o crea un registro de **tipo A**:
+
+| Campo | Valor |
+|---|---|
+| Tipo | `A` |
+| Nombre (o Host) | `@` (significa "el dominio a secas") |
+| Valor (o Apunta a) | La IP de tu servidor: `85.215.XX.XX` |
+| TTL | 3600 (o lo que venga) |
+
+3. Añade otro para el `www`:
+
+| Campo | Valor |
+|---|---|
+| Tipo | `A` |
+| Nombre | `www` |
+| Valor | La misma IP |
+
+4. Guarda.
+
+> **Esto tarda.** Los cambios de DNS pueden tardar entre 5 minutos y 2 horas en
+> extenderse por todo internet. Puedes comprobarlo escribiendo en tu terminal:
+> ```bash
+> ping lalloreria.com
+> ```
+> Cuando responda con la IP de tu servidor, ya está listo. Pulsa `Ctrl+C` para
+> parar el ping.
+
+## 3.4. Conectarte al servidor por primera vez
+
+Abre tu terminal (la de **tu** ordenador) y escribe, cambiando la IP por la tuya:
+
+```bash
+ssh root@85.215.XX.XX
+```
+
+- Te avisará de que no conoce este servidor y si confías: escribe `yes` y Enter.
+- Te pedirá la contraseña: pégala (recuerda: **no se ve nada al escribir**).
+- Puede obligarte a cambiar la contraseña. Elige una larga y guárdala en tu
+  gestor de contraseñas.
+
+Cuando veas algo como `root@ubuntu:~#`, **ya estás dentro del servidor**. Todo lo
+que escribas ahora se ejecuta allí, no en tu ordenador.
+
+### Poner el servidor al día y crear un usuario
+
+Trabajar siempre como `root` (el superusuario) es peligroso: cualquier error se
+lleva el sistema por delante. Vamos a crear un usuario normal.
+
+```bash
+apt update && apt upgrade -y
+```
+
+(`apt` es la tienda de programas de Ubuntu. Esto actualiza todo. Tarda unos
+minutos. Si sale una pantalla azul preguntando por servicios a reiniciar, pulsa
+Tab hasta `<Ok>` y Enter.)
+
+```bash
+adduser lloreria
+```
+
+Te pedirá una contraseña (elige una buena y apúntala) y luego unos datos
+opcionales: puedes dejarlos vacíos pulsando Enter, y confirmar con `Y`.
+
+```bash
+usermod -aG sudo lloreria
+```
+
+Esto le da permiso para hacer tareas de administrador escribiendo `sudo` delante.
+
+### Cerrar la puerta a los ladrones (cortafuegos)
+
+Internet está lleno de robots que prueban contraseñas todo el día. Vamos a dejar
+abiertas solo tres puertas:
+
+```bash
+ufw allow OpenSSH
+ufw allow 80
+ufw allow 443
+ufw --force enable
+```
+
+- Puerto **22** (OpenSSH): para poder conectarte tú
+- Puerto **80**: web sin cifrar (HTTP)
+- Puerto **443**: web cifrada (HTTPS)
+
+Ahora sal y vuelve a entrar, pero con el usuario nuevo:
+
+```bash
+exit
+```
+
+```bash
+ssh lloreria@85.215.XX.XX
+```
+
+## 3.5. Instalar lo necesario en el servidor
+
+### Memoria de emergencia (swap) — solo si tienes 1 GB de RAM
+
+Sáltate esto si tu VPS tiene 2 GB o más.
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Esto usa parte del disco como memoria RAM de reserva. Es más lento, pero evita
+que la compilación falle por falta de memoria.
+
+### Node.js
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+Comprueba:
+
+```bash
+node --version
+```
+
+Debe salir `v22.x.x`.
+
+### pnpm, Git, nginx y PostgreSQL
+
+```bash
+sudo npm install -g pnpm
+sudo apt install -y git nginx postgresql postgresql-contrib
+```
+
+## 3.6. Crear la base de datos en el servidor
+
+PostgreSQL ya está instalado pero vacío. Vamos a crear la base de datos y su
+usuario.
+
+```bash
+sudo -u postgres psql
+```
+
+Ahora estás dentro de PostgreSQL (verás `postgres=#`). Escribe estas tres
+líneas, **una a una**, cambiando `PON_AQUI_UNA_CONTRASEÑA_LARGA` por una
+contraseña que inventes (sin comillas raras, letras y números):
+
+```sql
+CREATE DATABASE llorolog;
+CREATE USER llorouser WITH ENCRYPTED PASSWORD 'PON_AQUI_UNA_CONTRASEÑA_LARGA';
+GRANT ALL PRIVILEGES ON DATABASE llorolog TO llorouser;
+```
+
+Conéctate a la base recién creada y dale permisos también sobre su contenido:
+
+```sql
+\c llorolog
+GRANT ALL ON SCHEMA public TO llorouser;
+```
+
+Sal con:
+
+```sql
+\q
+```
+
+**Apunta la contraseña.** La necesitas en el siguiente paso.
+
+## 3.7. Descargar el código en el servidor
+
+```bash
+cd ~
+git clone https://github.com/muya03/LaLLoreria.git
+cd LaLLoreria
+pnpm install
+```
+
+(Si el repo es privado, te pedirá usuario y el *token* de GitHub que creaste en
+la [sección 1.2](#12-descargar-el-código-de-github).)
+
+## 3.8. Crear el archivo de ajustes en el servidor
+
+```bash
+nano .env
+```
+
+`nano` es un editor de texto dentro de la terminal. Pega esto y **cambia todos
+los valores** por los tuyos:
+
+```env
+# ── Base de datos (la que creaste en el paso 3.6) ──
+DATABASE_URL=postgresql://llorouser:TU_CONTRASEÑA_DE_LA_BD@localhost:5432/llorolog
+
+# ── Servidor ──
+PORT=8080
+NODE_ENV=production
+APP_BASE_URL=https://lalloreria.com
+
+# ── Clerk (claves de PRODUCCIÓN, ver paso 3.11) ──
+CLERK_PUBLISHABLE_KEY=pk_live_...
+CLERK_SECRET_KEY=sk_live_...
+
+# ── Fotos (Cloudflare R2, paso 2.2) ──
+S3_BUCKET=lalloreria-fotos
+S3_REGION=auto
+S3_ENDPOINT=https://abc123.r2.cloudflarestorage.com
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+
+# ── Correo (opcional, paso 2.3) ──
+RESEND_API_KEY=re_...
+EMAIL_FROM=La Llorería <hola@lalloreria.com>
+
+# ── Notificaciones push (opcional, paso 2.5) ──
+VAPID_PUBLIC_KEY=BN...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:tucorreo@ejemplo.com
+
+# ── Poemas con IA (opcional, paso 2.4) ──
+AI_INTEGRATIONS_ANTHROPIC_BASE_URL=https://api.anthropic.com
+AI_INTEGRATIONS_ANTHROPIC_API_KEY=sk-ant-...
+```
+
+**Para guardar en nano:** `Ctrl + O`, Enter, y luego `Ctrl + X` para salir.
+
+Protege el archivo para que solo tú puedas leerlo:
+
+```bash
+chmod 600 .env
+```
+
+## 3.9. Crear las tablas
+
+```bash
+cd ~/LaLLoreria
+set -a; source .env; set +a
+pnpm run db:push
+```
+
+La línea del medio significa "lee el archivo .env y mete esos ajustes en esta
+sesión de terminal".
+
+## 3.10. Compilar la aplicación
+
+### El backend (la cocina)
+
+```bash
+cd ~/LaLLoreria
+pnpm --filter @workspace/api-server run build
+```
+
+### El frontend (el comedor)
+
+⚠️ Aquí hay un detalle importante: **la clave pública de Clerk se incrusta
+dentro de la web al compilar**. Por eso hay que pasársela en este momento y no
+después.
+
+```bash
+cd ~/LaLLoreria
+VITE_CLERK_PUBLISHABLE_KEY="pk_live_TU_CLAVE_PUBLICA_DE_CLERK" \
+VITE_CLERK_PROXY_URL="https://lalloreria.com/api/__clerk" \
+PORT=24342 \
+BASE_PATH=/ \
+pnpm --filter @workspace/lloroapp run build
+```
+
+> **¿Qué es `VITE_CLERK_PROXY_URL`?** Clerk necesita hablar con sus servidores
+> desde tu web. En vez de configurar registros DNS complicados, esta app puede
+> hacer de intermediaria: las peticiones pasan por tu propio dominio. Esa
+> dirección es la puerta que usa.
+>
+> **¿Y `PORT=24342`?** Es un requisito interno de la herramienta de compilación.
+> El número da igual, pero tiene que estar puesto o la compilación falla.
+
+Esto genera la web ya optimizada en `artifacts/lloroapp/dist/public`. Ahora la
+copiamos a la carpeta desde donde nginx sirve los archivos:
+
+```bash
+sudo mkdir -p /var/www/lalloreria
+sudo cp -r artifacts/lloroapp/dist/public/* /var/www/lalloreria/
+sudo chown -R www-data:www-data /var/www/lalloreria
+```
+
+## 3.11. Configurar Clerk para producción
+
+Las claves `pk_test_` solo funcionan en local. Para internet hacen falta claves
+de producción.
+
+1. En [dashboard.clerk.com](https://dashboard.clerk.com), arriba a la izquierda
+   verás un selector que pone **Development**. Cámbialo a **Production**
+   (o pulsa *Create production instance*).
+2. Te pedirá tu dominio: escribe `lalloreria.com`.
+3. Clerk te dará **registros DNS** que debes añadir en IONOS (igual que en el
+   [paso 3.3](#33-apuntar-tu-dominio-al-servidor), pero de tipo `CNAME`). Añádelos
+   y espera a que Clerk los marque como verificados (puede tardar un rato).
+4. Ve a **API Keys** y copia las nuevas claves, que ahora empiezan por `pk_live_`
+   y `sk_live_`.
+5. Pon esas claves en el `.env` del servidor y **vuelve a compilar el frontend**
+   con la nueva `VITE_CLERK_PUBLISHABLE_KEY` (paso 3.10).
+
+> Si tus amigos van a entrar con Google, acuérdate de configurar también las
+> credenciales de Google en Clerk → **User & Authentication** → **Social
+> Connections**. En producción Clerk pide credenciales propias de Google Cloud;
+> él mismo te guía con un enlace.
+
+## 3.12. Hacer que el backend esté siempre encendido (systemd)
+
+Si arrancas el backend a mano, se apaga al cerrar la terminal. Vamos a
+convertirlo en un servicio del sistema.
+
+```bash
+sudo nano /etc/systemd/system/lalloreria.service
+```
+
+Pega esto tal cual:
+
+```ini
+[Unit]
+Description=La Lloreria API
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=lloreria
+WorkingDirectory=/home/lloreria/LaLLoreria
+EnvironmentFile=/home/lloreria/LaLLoreria/.env
+ExecStart=/usr/bin/node --enable-source-maps /home/lloreria/LaLLoreria/artifacts/api-server/dist/index.mjs
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Guarda (`Ctrl+O`, Enter, `Ctrl+X`) y actívalo:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable lalloreria
+sudo systemctl start lalloreria
+```
+
+- `enable` → "arráncalo solo cada vez que se encienda el servidor"
+- `start` → "arráncalo ahora"
+
+Comprueba que va:
+
+```bash
+sudo systemctl status lalloreria
+```
+
+Busca la palabra **`active (running)`** en verde. Para salir de esa pantalla
+pulsa `q`.
+
+Si pone `failed`, mira qué ha pasado:
+
+```bash
+sudo journalctl -u lalloreria -n 50 --no-pager
+```
+
+## 3.13. Configurar nginx (el portero)
+
+```bash
+sudo nano /etc/nginx/sites-available/lalloreria
+```
+
+Pega esto, **cambiando `lalloreria.com` por tu dominio** (aparece dos veces):
+
+```nginx
+server {
+    listen 80;
+    server_name lalloreria.com www.lalloreria.com;
+
+    # Permitir fotos de hasta 20 MB
+    client_max_body_size 20M;
+
+    # Todo lo que empieza por /api va al backend (la cocina)
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 120s;
+    }
+
+    # Todo lo demás son archivos de la web (el comedor)
+    root /var/www/lalloreria;
+    index index.html;
+
+    # El service worker no debe cachearse nunca
+    location = /sw.js {
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        try_files $uri =404;
+    }
+
+    # Los archivos con nombre único sí se cachean un año
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Cualquier otra ruta la resuelve la propia web
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+> **¿Por qué `try_files ... /index.html`?** La Llorería es lo que se llama una
+> *SPA*: una sola página que cambia sola por dentro. Si alguien entra
+> directamente en `lalloreria.com/perfil`, en el servidor no existe ningún
+> archivo llamado "perfil". Esta línea le dice a nginx: "si no encuentras el
+> archivo, sirve la web principal y que ella se encargue".
+
+Activa la configuración:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/lalloreria /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+```
+
+`nginx -t` comprueba que no hay errores. Debe decir `syntax is ok` y `test is
+successful`. Si dice otra cosa, revisa que pegaste bien el bloque.
+
+```bash
+sudo systemctl reload nginx
+```
+
+**Prueba ahora:** entra en `http://lalloreria.com` (con `http`, sin la ese).
+Deberías ver La Llorería. Todavía sin candado — eso es lo siguiente.
+
+## 3.14. Activar el candado HTTPS
+
+⚠️ **Este paso no es opcional.** Sin HTTPS, Clerk no deja iniciar sesión y las
+notificaciones push no funcionan.
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d lalloreria.com -d www.lalloreria.com
+```
+
+Te preguntará:
+- **Tu email** → para avisarte si el certificado va a caducar
+- **Aceptar los términos** → `Y`
+- **Recibir correos comerciales** → `N` si no quieres
+- **Redirigir HTTP a HTTPS** → elige la opción **2 (Redirect)**, así todo el
+  mundo acaba en la versión segura
+
+Certbot modifica el archivo de nginx solo. Al acabar, entra en
+**`https://lalloreria.com`** y verás el candado. 🔒
+
+El certificado se renueva solo cada 90 días. Puedes comprobar que la renovación
+automática funciona con:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+## 3.15. Últimos retoques y comprobación final
+
+### Rellenar los mililitros de lloros antiguos
+
+Si vienes de una versión anterior de la app y ya tenías lloros guardados:
+
+```bash
+cd ~/LaLLoreria
+set -a; source .env; set +a
+pnpm --filter @workspace/scripts run backfill:tear-ml
+```
+
+### Lista de comprobación
+
+Entra en `https://lalloreria.com` desde el móvil y comprueba una a una:
+
+- [ ] La web carga y se ve bien
+- [ ] Puedo **registrarme** con mi correo
+- [ ] Al entrar aparece el panel principal
+- [ ] Puedo **registrar un lloro**
+- [ ] Después del lloro sale el **Calm Corner** con un poema
+- [ ] Puedo **subir una foto** a un lloro *(si falla → revisa el CORS del paso 2.2)*
+- [ ] Aparecen las **estadísticas** y el mapa
+- [ ] En **Perfil** veo mi nivel, mis gotas e insignias
+- [ ] En **Perfil → Notificaciones en el móvil** puedo activarlas y el botón
+      "Probar" me hace llegar un aviso
+- [ ] Puedo crear un **grupo** e invitar a alguien
+
+Si algo falla, ve a la [Parte 6](#parte-6--si-algo-va-mal).
+
+### Instalar la app en el móvil
+
+La Llorería es una **PWA**: se puede instalar como una app normal sin pasar por
+las tiendas.
+
+- **iPhone:** abre `https://lalloreria.com` **en Safari** (no vale Chrome) →
+  botón de compartir (el cuadrado con la flecha) → *Añadir a pantalla de inicio*.
+- **Android:** abre en Chrome → menú de tres puntos → *Instalar aplicación*.
+
+> ⚠️ **En iPhone las notificaciones push SOLO funcionan si la app está instalada
+> así.** Es una limitación de Apple, no un fallo de la app.
+
+---
+
+# Parte 4 — Actualizar la app cuando cambies algo
+
+Cada vez que haya código nuevo en GitHub y quieras subirlo al servidor:
+
+```bash
+ssh lloreria@85.215.XX.XX
+cd ~/LaLLoreria
+
+# 1. Traer el código nuevo
+git pull origin main
+
+# 2. Instalar dependencias nuevas (si las hay)
+pnpm install
+
+# 3. Actualizar la base de datos (si hay tablas nuevas)
+set -a; source .env; set +a
+pnpm run db:push
+
+# 4. Recompilar el backend
+pnpm --filter @workspace/api-server run build
+
+# 5. Recompilar el frontend
+VITE_CLERK_PUBLISHABLE_KEY="pk_live_TU_CLAVE" \
+VITE_CLERK_PROXY_URL="https://lalloreria.com/api/__clerk" \
+PORT=24342 BASE_PATH=/ \
+pnpm --filter @workspace/lloroapp run build
+
+# 6. Publicar la web nueva
+sudo rm -rf /var/www/lalloreria/*
+sudo cp -r artifacts/lloroapp/dist/public/* /var/www/lalloreria/
+sudo chown -R www-data:www-data /var/www/lalloreria
+
+# 7. Reiniciar el backend
+sudo systemctl restart lalloreria
+sudo systemctl status lalloreria
+```
+
+### Automatizarlo en un solo comando
+
+Para no repetir todo eso cada vez, créate un script:
+
+```bash
+nano ~/actualizar.sh
+```
+
+Pega esto (cambia la clave de Clerk y el dominio):
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd ~/LaLLoreria
+echo "▶ Trayendo código nuevo…"
+git pull origin main
+
+echo "▶ Instalando dependencias…"
+pnpm install
+
+echo "▶ Actualizando base de datos…"
+set -a; source .env; set +a
+pnpm run db:push
+
+echo "▶ Compilando backend…"
+pnpm --filter @workspace/api-server run build
+
+echo "▶ Compilando frontend…"
+VITE_CLERK_PUBLISHABLE_KEY="pk_live_TU_CLAVE" \
+VITE_CLERK_PROXY_URL="https://lalloreria.com/api/__clerk" \
+PORT=24342 BASE_PATH=/ \
+pnpm --filter @workspace/lloroapp run build
+
+echo "▶ Publicando web…"
+sudo rm -rf /var/www/lalloreria/*
+sudo cp -r artifacts/lloroapp/dist/public/* /var/www/lalloreria/
+sudo chown -R www-data:www-data /var/www/lalloreria
+
+echo "▶ Reiniciando backend…"
+sudo systemctl restart lalloreria
+sleep 2
+sudo systemctl is-active lalloreria && echo "✅ Listo: https://lalloreria.com"
+```
+
+Dale permiso de ejecución:
+
+```bash
+chmod +x ~/actualizar.sh
+```
+
+A partir de ahora, actualizar es solo:
+
+```bash
+~/actualizar.sh
+```
+
+---
+
+# Parte 5 — Copias de seguridad
+
+**Haz esto.** Un servidor puede fallar, y con él se van todos los lloros de tus
+amigos.
+
+## 5.1. Copia manual de la base de datos
+
+```bash
+cd ~
+set -a; source ~/LaLLoreria/.env; set +a
+pg_dump "$DATABASE_URL" > respaldo-$(date +%Y-%m-%d).sql
+```
+
+Esto crea un archivo con **toda** la base de datos.
+
+Para bajártelo a tu ordenador, desde **tu** terminal (no la del servidor):
+
+```bash
+scp lloreria@85.215.XX.XX:~/respaldo-*.sql ~/Downloads/
+```
+
+## 5.2. Copia automática cada noche
+
+```bash
+mkdir -p ~/respaldos
+nano ~/respaldo.sh
+```
+
+Pega:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+set -a; source /home/lloreria/LaLLoreria/.env; set +a
+pg_dump "$DATABASE_URL" > "/home/lloreria/respaldos/lloreria-$(date +%Y-%m-%d).sql"
+# Borrar los de más de 30 días
+find /home/lloreria/respaldos -name "*.sql" -mtime +30 -delete
+```
+
+```bash
+chmod +x ~/respaldo.sh
+crontab -e
+```
+
+(Si pregunta qué editor, elige `nano` — la opción 1.) Añade esta línea al final:
+
+```
+0 4 * * * /home/lloreria/respaldo.sh
+```
+
+Significa: "todos los días a las 4:00 de la madrugada, ejecuta el respaldo".
+
+> 💡 Las copias en el mismo servidor no valen si el servidor arde. Bájatelas de
+> vez en cuando con `scp`, o mira la opción de *snapshots* del panel de IONOS.
+
+## 5.3. Restaurar una copia
+
+```bash
+set -a; source ~/LaLLoreria/.env; set +a
+psql "$DATABASE_URL" < ~/respaldos/lloreria-2026-07-25.sql
+```
+
+---
+
+# Parte 6 — Si algo va mal
+
+## Cómo mirar qué está pasando
+
+Estos tres comandos resuelven el 90 % de los problemas:
+
+```bash
+# ¿Está encendido el backend?
+sudo systemctl status lalloreria
+
+# ¿Qué ha dicho el backend últimamente?
+sudo journalctl -u lalloreria -n 100 --no-pager
+
+# ¿Qué ha dicho nginx?
+sudo tail -50 /var/log/nginx/error.log
+```
+
+## Problemas concretos
+
+### La web no carga (error de conexión o "no se puede acceder")
+
+1. ¿Apunta bien el dominio? → `ping lalloreria.com` debe dar tu IP.
+2. ¿Está nginx encendido? → `sudo systemctl status nginx`
+3. ¿Está abierto el cortafuegos? → `sudo ufw status` debe listar 80 y 443.
+
+### Sale "502 Bad Gateway"
+
+Significa: nginx funciona, pero **la cocina está apagada**. El backend se ha
+caído.
+
+```bash
+sudo systemctl status lalloreria
+sudo journalctl -u lalloreria -n 50 --no-pager
+```
+
+Causas típicas:
+- Falta un dato en el `.env` (mira el mensaje de error)
+- La contraseña de la base de datos está mal
+- No compilaste el backend (`pnpm --filter @workspace/api-server run build`)
+
+### La web carga pero no puedo entrar / el login da error
+
+Casi siempre es Clerk:
+
+1. ¿Estás usando claves `pk_live_` / `sk_live_` (no `pk_test_`)?
+2. ¿Recompilaste el frontend **después** de cambiar la clave? La clave se
+   incrusta al compilar; cambiarla en el `.env` no basta.
+3. ¿Está el dominio verificado en el panel de Clerk?
+4. ¿Tienes HTTPS funcionando? Clerk exige el candado.
+
+### Las fotos no se suben
+
+Casi siempre es el **CORS** del bucket ([paso 2.2](#permitir-que-el-navegador-suba-fotos-cors)).
+Comprueba que el dominio de la lista `AllowedOrigins` es exactamente el tuyo,
+**con `https://` y sin barra al final**.
+
+Otras causas: las claves de R2 mal copiadas, o el bucket con otro nombre.
+
+### Las notificaciones push no llegan
+
+1. ¿Están las variables `VAPID_*` en el `.env` y reiniciaste el backend?
+2. ¿Activaste las notificaciones en **Perfil → Notificaciones en el móvil**?
+3. ¿Diste permiso cuando el navegador lo pidió? Si lo bloqueaste, hay que
+   desbloquearlo en los ajustes del navegador.
+4. **En iPhone**: ¿instalaste la app en la pantalla de inicio? Sin eso no
+   funcionan.
+
+### Los correos de invitación no llegan
+
+1. ¿Está `RESEND_API_KEY` en el `.env`?
+2. ¿Verificaste el dominio en Resend? Sin verificar, solo puedes escribirte a ti.
+3. Mira la carpeta de spam.
+4. Busca la pista en los registros: `sudo journalctl -u lalloreria | grep -i email`
+
+### "Se quedó sin memoria" al compilar
+
+Tu VPS va justo de RAM. Añade swap
+([sección 3.5](#35-instalar-lo-necesario-en-el-servidor)) o compila el frontend
+en tu ordenador y súbelo ya compilado:
+
+```bash
+# En TU ordenador
+VITE_CLERK_PUBLISHABLE_KEY="pk_live_..." VITE_CLERK_PROXY_URL="https://lalloreria.com/api/__clerk" \
+PORT=24342 BASE_PATH=/ pnpm --filter @workspace/lloroapp run build
+
+scp -r artifacts/lloroapp/dist/public/* lloreria@85.215.XX.XX:/tmp/web/
+
+# En el SERVIDOR
+sudo rm -rf /var/www/lalloreria/*
+sudo cp -r /tmp/web/* /var/www/lalloreria/
+sudo chown -R www-data:www-data /var/www/lalloreria
+```
+
+### He cambiado algo y sigo viendo lo viejo
+
+Es la caché del navegador o del *service worker*. En el móvil, cierra la app del
+todo y vuelve a abrirla. En el ordenador, recarga forzando: `Cmd+Shift+R` (Mac) o
+`Ctrl+Shift+R` (Windows).
+
+---
+
+# Anexo — Chuleta de comandos
+
+## En tu ordenador
+
+| Para… | Comando |
+|---|---|
+| Meterte en la carpeta | `cd ~/Documents/LaLLoreria` |
+| Traer cambios de GitHub | `git pull origin main` |
+| Instalar dependencias | `pnpm install` |
+| Arrancar la base de datos | `docker compose up -d` |
+| Parar la base de datos | `docker compose down` |
+| Arrancar el backend | `pnpm run dev:api` |
+| Arrancar el frontend | `pnpm run dev:web` |
+| Comprobar que no hay errores | `pnpm run typecheck` |
+| Pasar los tests | `pnpm run test` |
+| Conectarte al servidor | `ssh lloreria@TU_IP` |
+
+## En el servidor
+
+| Para… | Comando |
+|---|---|
+| Actualizar la app entera | `~/actualizar.sh` |
+| Ver si el backend va | `sudo systemctl status lalloreria` |
+| Reiniciar el backend | `sudo systemctl restart lalloreria` |
+| Ver los registros del backend | `sudo journalctl -u lalloreria -n 100 --no-pager` |
+| Ver los registros en directo | `sudo journalctl -u lalloreria -f` |
+| Recargar nginx | `sudo systemctl reload nginx` |
+| Comprobar nginx | `sudo nginx -t` |
+| Espacio libre en disco | `df -h` |
+| Memoria libre | `free -h` |
+| Hacer una copia de la BD | `pg_dump "$DATABASE_URL" > respaldo.sql` |
+| Salir del servidor | `exit` |
+
+## Todas las variables de entorno
+
+| Variable | ¿Obligatoria? | Para qué |
+|---|---|---|
+| `DATABASE_URL` | ✅ Sí | Dirección de la base de datos |
+| `PORT` | ✅ Sí | Puerto del backend (8080) |
+| `NODE_ENV` | ✅ Sí | `production` en el servidor |
+| `CLERK_PUBLISHABLE_KEY` | ✅ Sí | Login (servidor) |
+| `CLERK_SECRET_KEY` | ✅ Sí | Login (servidor, secreta) |
+| `VITE_CLERK_PUBLISHABLE_KEY` | ✅ Sí | Login (se incrusta al compilar la web) |
+| `VITE_CLERK_PROXY_URL` | Recomendada | Que Clerk funcione en tu dominio |
+| `APP_BASE_URL` | Recomendada | Enlaces de los correos |
+| `S3_BUCKET` | Para las fotos | Nombre del almacén |
+| `S3_ENDPOINT` | Para las fotos | Dirección del almacén |
+| `S3_ACCESS_KEY_ID` | Para las fotos | Usuario del almacén |
+| `S3_SECRET_ACCESS_KEY` | Para las fotos | Contraseña del almacén |
+| `S3_REGION` | Para las fotos | `auto` con Cloudflare R2 |
+| `RESEND_API_KEY` | Para los correos | Clave de Resend |
+| `EMAIL_FROM` | Para los correos | Remitente |
+| `VAPID_PUBLIC_KEY` | Para las push | Clave pública |
+| `VAPID_PRIVATE_KEY` | Para las push | Clave privada |
+| `VAPID_SUBJECT` | Para las push | Tu correo de contacto |
+| `AI_INTEGRATIONS_ANTHROPIC_API_KEY` | Para los poemas IA | Clave de Anthropic |
+| `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` | Para los poemas IA | `https://api.anthropic.com` |
+
+---
+
+## Resumen de todo el proceso
+
+```
+1. Contratar VPS en IONOS (Ubuntu 24.04, mínimo 2 GB RAM)   ← paso 3.1
+2. Comprar dominio y apuntarlo a la IP del VPS              ← pasos 3.2-3.3
+3. Conectarse por SSH, actualizar, crear usuario, cortafuegos ← paso 3.4
+4. Instalar Node.js, pnpm, nginx, PostgreSQL                ← paso 3.5
+5. Crear la base de datos                                   ← paso 3.6
+6. Clonar el código de GitHub                               ← paso 3.7
+7. Rellenar el .env con todas las claves                    ← paso 3.8
+8. Crear las tablas (db:push)                               ← paso 3.9
+9. Compilar backend y frontend                              ← paso 3.10
+10. Configurar Clerk en modo producción                     ← paso 3.11
+11. Crear el servicio systemd                               ← paso 3.12
+12. Configurar nginx                                        ← paso 3.13
+13. Activar HTTPS con certbot                               ← paso 3.14
+14. Comprobar que todo funciona                             ← paso 3.15
+15. Configurar copias de seguridad                          ← parte 5
+```
+
+Suerte. Y si algo se rompe, respira hondo — para eso está la app. 💧
