@@ -49,17 +49,27 @@ fi
 
 # ─── 2. Verificar Node.js ────────────────────────────────────
 header "2. Verificando Node.js..."
+node_install_hint() {
+  echo "   Opción más sencilla — instalador oficial (deja 'node' listo para usar):"
+  echo "     https://nodejs.org/en/download  → descarga el .pkg de macOS (Apple Silicon)"
+  echo
+  echo "   Con Homebrew (ojo: las fórmulas con versión son 'keg-only' y NO se"
+  echo "   enlazan solas, hay que añadirlas al PATH a mano):"
+  echo "     brew install node@22"
+  echo "     echo 'export PATH=\"/opt/homebrew/opt/node@22/bin:\$PATH\"' >> ~/.zprofile"
+  echo "     source ~/.zprofile"
+}
+
 if ! command -v node &>/dev/null; then
   error "Node.js no encontrado."
-  echo "   Instálalo con Homebrew: brew install node@24"
-  echo "   O descárgalo de: https://nodejs.org/en/download"
+  node_install_hint
   exit 1
 fi
 
 NODE_VERSION=$(node --version | sed 's/v//' | cut -d'.' -f1)
 if [[ "$NODE_VERSION" -lt 20 ]]; then
-  error "Node.js $NODE_VERSION encontrado, se requiere v20+."
-  echo "   Actualiza con: brew install node@24"
+  error "Node.js $NODE_VERSION encontrado, se requiere v20 o superior."
+  node_install_hint
   exit 1
 fi
 success "Node.js $(node --version) ✓"
@@ -127,28 +137,21 @@ else
   success "artifacts/lloroapp/.env.local ya existe, omitiendo"
 fi
 
-# ─── 6. Instalar dependencias con workspace local ────────────
-header "6. Instalando dependencias (con binarios nativos para $ARCH)..."
+# ─── 6. Instalar dependencias ────────────────────────────────
+header "6. Instalando dependencias (binarios nativos para $ARCH)..."
 
-WORKSPACE_BACKUP=""
-if [[ -f "pnpm-workspace.local.yaml" ]]; then
-  info "Detectado pnpm-workspace.local.yaml — usando para instalación local"
-  info "Haciendo backup de pnpm-workspace.yaml → pnpm-workspace.replit.yaml"
-  cp pnpm-workspace.yaml pnpm-workspace.replit.yaml
-  cp pnpm-workspace.local.yaml pnpm-workspace.yaml
-  WORKSPACE_BACKUP=true
-fi
-
-# Instalar
-pnpm install --no-frozen-lockfile
-
-if [[ "$WORKSPACE_BACKUP" == "true" ]]; then
-  info "Restaurando pnpm-workspace.yaml original"
-  cp pnpm-workspace.replit.yaml pnpm-workspace.yaml
-  rm -f pnpm-workspace.replit.yaml
-fi
+# El lockfile ya incluye los binarios de todas las plataformas (darwin-arm64
+# entre ellos) y pnpm instala solo los que corresponden a esta máquina, así que
+# no hace falta ninguna configuración especial para Apple Silicon.
+pnpm install
 
 success "Dependencias instaladas ✓"
+
+# Aviso si quedan restos del mecanismo antiguo de intercambio de workspace
+if [[ -f "pnpm-workspace.replit.yaml" ]]; then
+  warn "Encontrado pnpm-workspace.replit.yaml (resto de una versión anterior del setup)."
+  warn "Comprueba que pnpm-workspace.yaml es el correcto y borra ese archivo."
+fi
 
 # ─── 7. Levantar PostgreSQL con Docker ───────────────────────
 header "7. Levantando base de datos PostgreSQL..."

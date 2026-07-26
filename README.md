@@ -575,12 +575,21 @@ echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
-#### Instalar Node.js 24
+#### Instalar Node.js (v20 o superior)
+
+Lo más sencillo es el **instalador oficial**: descarga el `.pkg` para macOS
+(Apple Silicon) de [nodejs.org/en/download](https://nodejs.org/en/download) y
+dale a Siguiente. Deja `node` listo para usar sin tocar el PATH.
+
+Si prefieres Homebrew, ten en cuenta que las fórmulas con versión (`node@22`,
+`node@24`) son *keg-only*: se instalan pero **no se enlazan solas**, así que hay
+que añadirlas al PATH a mano o `node --version` dirá «command not found»:
+
 ```bash
-brew install node@24
-echo 'export PATH="/opt/homebrew/opt/node@24/bin:$PATH"' >> ~/.zprofile
+brew install node@22
+echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> ~/.zprofile
 source ~/.zprofile
-node --version   # debe mostrar v24.x.x
+node --version   # debe mostrar v22.x.x
 ```
 
 #### Instalar pnpm
@@ -1306,19 +1315,26 @@ pg_isready -U llorouser -d lloroLog
 
 **Síntoma:** Errores como `Cannot find module '@esbuild/darwin-arm64'` o `EBADPLATFORM`.
 
-**Causa:** `pnpm-workspace.yaml` tiene overrides que excluyen los binarios `darwin-arm64` (necesarios para Replit, que solo usa `linux-x64`).
+**Ya no debería pasar.** El proyecto tenía overrides en `pnpm-workspace.yaml`
+que excluían los binarios `darwin-arm64`, y hacía falta intercambiar el archivo
+por una variante local antes de instalar. Ese mecanismo se ha eliminado: el
+lockfile incluye los binarios de todas las plataformas y pnpm instala solo los
+que tocan. En Apple Silicon basta con:
 
-**Solución:** Usa el script automatizado que parchea el workspace temporalmente:
 ```bash
-pnpm run setup
+pnpm install
 ```
-O manualmente:
+
+Si aún así falla, borra lo instalado y prueba de nuevo:
+
 ```bash
-cp pnpm-workspace.yaml pnpm-workspace.replit.yaml
-cp pnpm-workspace.local.yaml pnpm-workspace.yaml
-pnpm install --no-frozen-lockfile
-cp pnpm-workspace.replit.yaml pnpm-workspace.yaml
+rm -rf node_modules artifacts/*/node_modules lib/*/node_modules
+pnpm install
 ```
+
+> Si en tu copia local todavía existe `pnpm-workspace.replit.yaml`, es un resto
+> del mecanismo antiguo: comprueba que `pnpm-workspace.yaml` es el bueno y
+> bórralo.
 
 ---
 
