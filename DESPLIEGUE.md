@@ -1504,6 +1504,41 @@ sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
 
+### Google: "Acceso bloqueado" / `Error 400: redirect_uri_mismatch`
+
+Google dice que la dirección de retorno que le mandó Clerk **no está en la lista
+que tienes registrada**. Es una comparación de textos: coinciden letra por letra
+o falla.
+
+1. En la propia pantalla del error, pulsa **"detalles del error"**. Aparece una
+   línea `redirect_uri=https://…`: ese es el valor exacto que Google ha recibido.
+2. **Compruébalo antes de copiarlo.** Tiene que acabar en
+   `/api/__clerk/v1/oauth_callback`. Si acaba en otra cosa (por ejemplo
+   `/clerk//v1/oauth_callback`), el fallo no está en Google sino en el proxy de
+   Clerk: arréglalo primero en el
+   [paso 3.11](#311-configurar-clerk-para-producción). Si registras la dirección
+   mala en Google, dejará de quejarse pero la vuelta caerá en una ruta que tu
+   servidor no atiende.
+3. Con la buena, ve a [console.cloud.google.com](https://console.cloud.google.com)
+   → **APIs y servicios** → **Credenciales** → tu **ID de cliente de OAuth** →
+   **URIs de redirección autorizados** → **Añadir URI** → pégala → **Guardar**.
+
+Fallos típicos:
+
+- Pegarla en **"Orígenes autorizados de JavaScript"** en lugar de en **"URIs de
+  redirección autorizados"**. Son dos cajas distintas de la misma página.
+- Una barra `/` de más al final.
+- `http://` en vez de `https://`.
+- Rellenar el campo y no pulsar **Guardar**.
+
+> **Y después, espera.** Google avisa de que sus cambios tardan **de 5 minutos a
+> varias horas** en aplicarse. Si acabas de guardar y sigue fallando, no cambies
+> nada más: espera 10 minutos y prueba en una ventana de incógnito.
+
+Si se te hace largo, siempre puedes desactivar Google (Clerk → **SSO
+connections** → **Google OAuth** → **Disable**) y quedarte con el acceso por
+correo. Nada más de la app depende de esto.
+
 ### No se puede iniciar sesión / errores `400` en `/api/__clerk/…`
 
 Míralo en los logs del backend:
