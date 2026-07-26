@@ -1133,6 +1133,13 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
         proxy_read_timeout 120s;
+
+        # Al volver de Google/Apple, Clerk responde con cabeceras muy grandes
+        # (cookies de sesión + una Location larguísima con los datos de Google).
+        # Con los tamaños por defecto de nginx (4-8 KB) no caben y da 502.
+        proxy_buffer_size 32k;
+        proxy_buffers 8 32k;
+        proxy_busy_buffers_size 64k;
     }
 
     # Todo lo demás son archivos de la web (el comedor)
@@ -1503,6 +1510,42 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### `502 Bad Gateway` al volver de Google (pero el correo funciona)
+
+Míralo en el registro de nginx:
+
+```bash
+sudo tail -30 /var/log/nginx/error.log
+```
+
+Si ves `upstream sent too big header while reading response header from
+upstream` en una petición a `/api/__clerk/v1/oauth_callback`, es esto.
+
+Al volver de Google, Clerk responde con cabeceras muy grandes: las cookies de
+sesión más una `Location` larguísima que arrastra todos los parámetros que
+devuelve Google. nginx reserva por defecto 4-8 KB para las cabeceras de
+respuesta del backend; no caben, y corta con un 502. Por eso el acceso con
+correo sí funciona: sus cabeceras son pequeñas.
+
+Añade esto dentro del bloque `location /api/ {` de
+`/etc/nginx/sites-available/lalloreria`:
+
+```nginx
+proxy_buffer_size 32k;
+proxy_buffers 8 32k;
+proxy_busy_buffers_size 64k;
+```
+
+Y recarga:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+> Si tu copia del proyecto es anterior a esto, la configuración del
+> [paso 3.13](#313-configurar-nginx-el-portero) ya lleva estas líneas: cópiala de
+> nuevo entera y te ahorras buscarlas.
 
 ### Google: "Acceso bloqueado" / `Error 400: redirect_uri_mismatch`
 
