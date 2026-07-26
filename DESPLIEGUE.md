@@ -981,18 +981,73 @@ de producción.
    verás un selector que pone **Development**. Cámbialo a **Production**
    (o pulsa *Create production instance*).
 2. Te pedirá tu dominio: escribe `lalloreria.com`.
-3. Clerk te dará **registros DNS** que debes añadir en IONOS (igual que en el
-   [paso 3.3](#33-apuntar-tu-dominio-al-servidor), pero de tipo `CNAME`). Añádelos
-   y espera a que Clerk los marque como verificados (puede tardar un rato).
+
+### ⚠️ Configurar el proxy (el paso que más se olvida)
+
+Clerk necesita que el navegador hable con sus servidores. Hay **dos** formas, y
+esta app usa la segunda:
+
+- **Con registros CNAME**: creas varios subdominios (`clerk.lalloreria.com`…)
+  apuntando a Clerk.
+- **Con un proxy** ← *la que usa esta app*. Las peticiones pasan por tu propio
+  dominio (`/api/__clerk`) y el backend las reenvía. No hace falta ningún CNAME.
+
+Como la app ya trae el proxy montado, **hay que decírselo a Clerk**:
+
+3. En el dashboard de Clerk, ve a **Configure** → **Domains** y busca el ajuste
+   del *Frontend API*. Elige la opción de **proxy** y pon exactamente:
+
+   ```
+   https://lalloreria.com/api/__clerk
+   ```
+
+   **Sin barra al final** y con `/api/__clerk` tal cual (dos guiones bajos antes
+   de `clerk`).
+
+> **Esto tiene que coincidir en tres sitios**, o Clerk devolverá error `400` y
+> nadie podrá entrar:
+>
+> | Dónde | Valor |
+> |---|---|
+> | El dashboard de Clerk (paso de arriba) | `https://lalloreria.com/api/__clerk` |
+> | `VITE_CLERK_PROXY_URL` al compilar ([paso 3.10](#310-compilar-la-aplicación)) | lo mismo |
+> | El código (`CLERK_PROXY_PATH`) | `/api/__clerk` — fijo, no se toca |
+
+### Las claves
+
 4. Ve a **API Keys** y copia las nuevas claves, que ahora empiezan por `pk_live_`
    y `sk_live_`.
 5. Pon esas claves en el `.env` del servidor y **vuelve a compilar el frontend**
    con la nueva `VITE_CLERK_PUBLISHABLE_KEY` (paso 3.10).
 
-> Si tus amigos van a entrar con Google, acuérdate de configurar también las
-> credenciales de Google en Clerk → **User & Authentication** → **Social
-> Connections**. En producción Clerk pide credenciales propias de Google Cloud;
-> él mismo te guía con un enlace.
+### Si quieres que se pueda entrar con Google
+
+En producción Clerk **no** te presta sus credenciales de Google: tienes que
+poner las tuyas o el botón no funcionará. Verás un aviso de *Setup required*.
+
+**Lo más fácil es desactivarlo**: en Clerk → **SSO connections** → **Google
+OAuth** → abajo del todo, **Disable**. Con el acceso por correo basta, y puedes
+volver a activarlo cuando quieras.
+
+Si lo quieres de verdad, son unos 10 minutos:
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), crea un
+   proyecto.
+2. **APIs y servicios** → **Pantalla de consentimiento de OAuth** → tipo
+   **Externo**. Rellena nombre y correo de contacto.
+3. **Credenciales** → **Crear credenciales** → **ID de cliente de OAuth** → tipo
+   **Aplicación web**.
+4. En **URIs de redirección autorizados**, pega el valor que te enseña la
+   pantalla de Clerk en *Authorized Redirect URI*.
+5. Copia el **Client ID** y el **Client Secret** de Google a los dos campos de
+   esa misma pantalla de Clerk.
+
+> ⚠️ **Configura el proxy antes de copiar la URI de redirección.** Esa URI se
+> construye a partir de la dirección del proxy: si el proxy está mal, la URI
+> también, y Google rechazará el acceso. Tiene que acabar en
+> `/api/__clerk/v1/oauth_callback`. Si ves otra cosa (por ejemplo
+> `/clerk//v1/oauth_callback`, con barra doble), es que el proxy está mal puesto
+> — vuelve al paso 3.
 
 ## 3.12. Hacer que el backend esté siempre encendido (systemd)
 
@@ -1448,6 +1503,36 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### No se puede iniciar sesión / errores `400` en `/api/__clerk/…`
+
+Míralo en los logs del backend:
+
+```bash
+sudo journalctl -u lalloreria -n 50 --no-pager
+```
+
+Si ves líneas con `"url":"/api/__clerk/v1/environment"` y `"statusCode":400`, la
+dirección del proxy que tienes puesta en Clerk **no coincide** con la que manda
+tu servidor. Clerk rechaza la petición y nadie puede entrar.
+
+Repasa que las tres coincidan exactamente (ver
+[paso 3.11](#311-configurar-clerk-para-producción)):
+
+1. Clerk → **Configure** → **Domains** → proxy: `https://tudominio.es/api/__clerk`
+2. `VITE_CLERK_PROXY_URL` con el que compilaste el frontend
+3. `/api/__clerk` en el código (fijo)
+
+Fallos típicos: una barra `/` de más al final, poner `/clerk` en vez de
+`/api/__clerk`, o un solo guion bajo en lugar de dos.
+
+> **Atajo para verlo:** en Clerk, entra en cualquier conexión SSO y mira
+> *Authorized Redirect URI*. Tiene que acabar en `/api/__clerk/v1/oauth_callback`.
+> Si acaba en otra cosa, ahí tienes el fallo.
+
+Si tocas `VITE_CLERK_PROXY_URL`, hay que **recompilar el frontend** y volver a
+copiarlo a `/var/www/` — ese valor se incrusta en la web al compilar, no se lee
+al arrancar.
 
 ### La web da 404 (o sale otra web que no es la tuya)
 
