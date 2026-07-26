@@ -74,14 +74,19 @@ onlyBuiltDependencies:
   - msw
   - unrs-resolver
 
-# ⚠️  ESTE BLOQUE ESTÁ INACTIVO.
-# pnpm ignora `overrides` de este archivo cuando package.json define
-# `pnpm.overrides` (que es el caso: react/react-dom). Se conserva como
-# referencia; para que un override surta efecto hay que ponerlo en package.json.
+# Este archivo es el ÚNICO sitio donde poner overrides.
 #
-# Se han eliminado las exclusiones de plataforma ("paquete": "-") que había aquí:
-# excluían los binarios darwin-arm64 y habrían roto la instalación en Mac
-# Apple Silicon si este bloque llegara a activarse.
+# El campo `pnpm` de package.json ya no se usa: pnpm 11 lo ignora por completo
+# (avisa con "The pnpm field in package.json is no longer read by pnpm") y en
+# pnpm 10 tenía prioridad sobre este archivo, dejando estos overrides inertes.
+# Con todo aquí, el comportamiento es el mismo en ambas versiones.
+#
+# ⚠️  No añadas exclusiones de plataforma del tipo  "paquete>binario": "-"
+# Aquí había una lista que excluía los binarios darwin-arm64 «porque Replit solo
+# usa linux-x64». Rompen la instalación en Mac Apple Silicon y por eso se
+# eliminaron: pnpm ya instala solo los binarios que corresponden a cada máquina.
 overrides:
+  react: 19.1.0
+  react-dom: 19.1.0
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
   esbuild: "0.27.3"

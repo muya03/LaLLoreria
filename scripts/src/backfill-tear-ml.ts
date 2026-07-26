@@ -9,8 +9,19 @@
  *   pnpm --filter @workspace/scripts run backfill:tear-ml -- --dry   # simula
  *   pnpm --filter @workspace/scripts run backfill:tear-ml -- --all   # recalcula todos
  */
-import { db, criesTable, pool } from "@workspace/db";
-import { isNull, eq } from "drizzle-orm";
+import { existsSync } from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+// Cargar el .env de la raíz antes de importar la BD (que exige DATABASE_URL).
+// Lo que ya venga del entorno tiene prioridad.
+const envPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", ".env");
+if (!process.env.DATABASE_URL && existsSync(envPath)) {
+  process.loadEnvFile(envPath);
+}
+
+const { db, criesTable, pool } = await import("@workspace/db");
+const { isNull, eq } = await import("drizzle-orm");
 
 const DEFAULT_CRY_MINUTES = 10;
 const MAX_CRY_MINUTES = 240;
