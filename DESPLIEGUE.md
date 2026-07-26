@@ -465,13 +465,43 @@ cobra por descargas.
 3. Pulsa **Create bucket**. Un *bucket* es como una carpeta gigante en la nube.
 4. Nómbralo `lalloreria-fotos`. Ubicación: **Automatic** o Europa.
 5. Una vez creado, apunta el **nombre del bucket**.
-6. Vuelve a la pantalla principal de R2 y pulsa **Manage R2 API Tokens** (arriba
-   a la derecha) → **Create API Token**.
-7. Permisos: **Object Read & Write**. Pulsa **Create API Token**.
-8. **Copia ahora las tres cosas que te enseña** (no se vuelven a ver):
-   - *Access Key ID*
-   - *Secret Access Key*
-   - *Endpoint* — algo como `https://abc123.r2.cloudflarestorage.com`
+6. Vuelve a la pantalla principal de R2 y busca **API** / **Manage R2 API
+   Tokens** (arriba a la derecha, o en el menú lateral de R2).
+7. Verás **dos** apartados. Elige el primero, **Account API Tokens** → botón
+   **Create Account API token**.
+
+   > **¿Por qué ese y no el otro?** El *User API Token* va atado a tu usuario
+   > personal y deja de funcionar si sales de la organización de Cloudflare. El
+   > *Account API Token* pertenece a la cuenta y sigue vivo pase lo que pase con
+   > tu usuario. Como estas claves las va a usar el servidor durante años, quieres
+   > el de cuenta. La propia pantalla lo marca como *(recommended)*.
+   >
+   > Si estás tú solo en tu cuenta de Cloudflare los dos funcionan igual hoy,
+   > pero coge el de cuenta de todas formas: no cuesta nada y te evita que un día
+   > dejen de subirse las fotos sin motivo aparente.
+
+8. Rellena el formulario:
+   - **Token name**: `lalloreria-fotos` (es solo para que lo reconozcas tú).
+   - **Permissions**: **Object Read & Write**. *No* elijas ninguna de las
+     opciones que empiezan por *Admin*: la app solo necesita leer y escribir
+     archivos, no crear ni borrar buckets. Si alguien te robara la clave, con
+     *Object* el daño es mucho menor.
+   - **Specify bucket(s)**: elige aplicarlo **solo al bucket**
+     `lalloreria-fotos`. Misma idea — no le des acceso a cosas que no necesita.
+   - **TTL** (caducidad): déjalo en **Forever**. Si pones una fecha, el día que
+     caduque las fotos dejarán de subirse.
+   - Lo demás (filtrado por IP, etc.) déjalo como viene.
+9. Pulsa **Create Account API token**.
+10. **Copia ahora estas tres cosas** (la pantalla no se vuelve a ver — si la
+    cierras tendrás que crear otro token):
+    - *Access Key ID*
+    - *Secret Access Key*
+    - El **endpoint** — está más abajo, en el apartado de uso con clientes
+      compatibles con S3, y tiene esta pinta:
+      `https://abc123def456.r2.cloudflarestorage.com`
+
+    > Verás también un **Token value** larguísimo. Ese **no** lo usa esta app
+    > (es para la API propia de Cloudflare, no para S3). Puedes ignorarlo.
 
 ### Permitir que el navegador suba fotos (CORS)
 
