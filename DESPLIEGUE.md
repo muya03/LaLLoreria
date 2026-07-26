@@ -689,13 +689,16 @@ Hay que decirle al dominio a qué IP tiene que llevar.
 >
 > - En el registro `A`, el **Nombre** es `lloreria` (el trocito de delante), no
 >   `@`.
-> - **Olvídate del `www`.** `www.lloreria.midominio.es` no lo va a escribir
->   nadie y necesitaría su propio registro DNS. Cuando llegues al paso 3.14, pon
->   solo un `-d`:
+> - **Sáltate el punto 3 entero — el registro `www` NO lo añadas.** Es el error
+>   más fácil de cometer aquí. Si pones `www` a secas, estás apuntando
+>   `www.midominio.es` (¡el www de tu dominio principal!) a este servidor, y te
+>   cargas la web que tuvieras ahí. Y `www.lloreria.midominio.es` tampoco sirve
+>   de nada: nadie lo escribe y necesitaría su propio registro.
+> - En el paso 3.14, un solo `-d`:
 >   ```bash
 >   sudo certbot --nginx -d lloreria.midominio.es
 >   ```
->   Y en `server_name` del paso 3.13, solo ese nombre.
+> - En `server_name` del paso 3.13, solo ese nombre.
 
 > **Esto tarda.** Los cambios de DNS pueden tardar entre 5 minutos y 2 horas en
 > extenderse por todo internet. Para comprobar a dónde apunta ahora mismo:
@@ -1445,6 +1448,50 @@ sudo rm -rf /var/www/lalloreria/*
 sudo cp -r /tmp/web/* /var/www/lalloreria/
 sudo chown -R www-data:www-data /var/www/lalloreria
 ```
+
+### La web da 404 (o sale otra web que no es la tuya)
+
+Antes de tocar nada del servidor, **comprueba que estás llegando a él**. Este
+comando salta la DNS y va directo a tu VPS:
+
+```bash
+curl -sI http://LA_IP_DE_TU_VPS/ -H "Host: tudominio.es"
+```
+
+**Si responde `200 OK`** → tu servidor está perfecto y el problema es la DNS de
+tu ordenador: sigue teniendo apuntada la dirección antigua. Bórrale la memoria:
+
+```bash
+# En Mac
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# En Linux
+sudo resolvectl flush-caches
+```
+
+Cierra el navegador **del todo** (Chrome y Safari guardan su propia copia) y
+vuelve a entrar. Si sigue igual, es que el cambio de DNS aún no ha llegado a tu
+proveedor de internet: puede tardar hasta lo que diga el TTL del registro
+(normalmente 1 hora). No hay nada que arreglar, solo esperar.
+
+> **Truco para saber si es esto:** haz `ping tudominio.es` desde tu ordenador y
+> desde el servidor (por SSH). Si **dan IPs distintas**, es caché: la del
+> servidor es la buena. Y si la IP que ves desde tu ordenador no aparece en tu
+> panel de DNS, es directamente un valor viejo.
+
+**Si responde `404`** → entonces sí es el servidor. Mira dos cosas:
+
+```bash
+# ¿Están los archivos de la web donde nginx los busca?
+ls -la /var/www/lalloreria/
+
+# ¿Coincide server_name con el dominio por el que entras?
+grep server_name /etc/nginx/sites-available/lalloreria
+```
+
+Si la carpeta está vacía, te faltó copiar el frontend compilado
+([paso 3.10](#310-compilar-la-aplicación)). Si `server_name` tiene otro dominio,
+córrígelo, `sudo nginx -t` y `sudo systemctl reload nginx`.
 
 ### Certbot: "Certbot failed to authenticate some domains"
 
